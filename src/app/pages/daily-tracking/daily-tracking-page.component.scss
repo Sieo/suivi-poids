@@ -3,3 +3,32 @@
   gap: 12px;
   margin-top: 21px;
 }
+
+.daily-empty {
+  margin-top: 21px;
+}
+
+.daily-empty h2 {
+  color: #263a35;
+  font-family: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  font-size: 19px;
+  font-weight: 500;
+  margin: 8px 0 5px;
+  text-transform: capitalize;
+}
+
+.daily-empty p:not(.eyebrow) {
+  line-height: 1.5;
+  margin: 0 0 14px;
+}
+
+.daily-empty button {
+  background: #263a35;
+  border: 0;
+  border-radius: 18px;
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-size: 10px;
+  padding: 9px 13px;
+}

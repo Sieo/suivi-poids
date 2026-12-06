@@ -5,13 +5,24 @@
     <p>Quelques repères pour mieux comprendre vos journées. Le poids reste facultatif.</p>
   </header>
 
-  @if (workbook.data().dailyLogs.length === 0) {
-    <div class="empty-state">Importez un classeur contenant la feuille « Suivi quotidien ».</div>
-  } @else {
+  <app-meal-calendar
+    [markedDates]="logDates()"
+    [selectedDate]="selectedDate()"
+    calendarLabel="Calendrier du suivi quotidien"
+    markerLabel="Suivi renseigné"
+    (dateSelected)="selectDate($event)"
+  />
+
+  @if (selectedLog(); as log) {
     <div class="daily-list">
-      @for (log of workbook.data().dailyLogs; track log.id) {
-        <app-daily-log-card [log]="log" />
-      }
+      <app-daily-log-card [log]="log" />
     </div>
+  } @else {
+    <section class="empty-state daily-empty">
+      <p class="eyebrow">VOTRE JOURNÉE</p>
+      <h2>{{ selectedDayLabel() }}</h2>
+      <p>Aucun suivi n’est renseigné pour cette date.</p>
+      <button type="button" (click)="startDailyLog()">Commencer le suivi</button>
+    </section>
   }
 </div>

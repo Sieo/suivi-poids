@@ -1,4 +1,4 @@
-<section class="calendar-card" aria-label="Calendrier des repas">
+<section class="calendar-card" [attr.aria-label]="calendarLabel()">
   <div class="calendar-toolbar">
     <button type="button" aria-label="Mois précédent" (click)="changeMonth(-1)">‹</button>
     <h3>{{ monthLabel() }}</h3>
@@ -17,7 +17,7 @@
         [class.outside-month]="!day.inMonth"
         [class.selected]="selectedDate() === day.date"
         [class.today]="day.isToday"
-        [class.has-plan]="day.hasPlan"
+        [class.has-marker]="day.hasMarker"
         [attr.data-date]="day.date"
         [attr.aria-label]="dayLabel(day)"
         [attr.aria-pressed]="selectedDate() === day.date"
@@ -25,14 +25,14 @@
         (click)="selectDay(day)"
       >
         <span class="calendar-day-number">{{ day.dayNumber }}</span>
-        @if (day.hasPlan) {
-          <span class="calendar-plan-dot" aria-hidden="true"></span>
+        @if (day.hasMarker) {
+          <span class="calendar-marker-dot" aria-hidden="true"></span>
         }
       </button>
     }
   </div>
   <div class="calendar-legend">
-    <span class="calendar-plan-dot" aria-hidden="true"></span>
-    <span>Repas planifiés ou archivés</span>
+    <span class="calendar-marker-dot" aria-hidden="true"></span>
+    <span>{{ markerLabel() }}</span>
   </div>
 </section>

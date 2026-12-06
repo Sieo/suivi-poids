@@ -8,7 +8,7 @@ interface CalendarDay {
   dayNumber: number;
   inMonth: boolean;
   isToday: boolean;
-  hasPlan: boolean;
+  hasMarker: boolean;
 }
 
 @Component({
@@ -17,8 +17,10 @@ interface CalendarDay {
   templateUrl: './meal-calendar.component.html',
 })
 export class MealCalendarComponent {
-  readonly planDates = input.required<string[]>();
+  readonly markedDates = input.required<string[]>();
   readonly selectedDate = input.required<string>();
+  readonly calendarLabel = input('Calendrier des repas');
+  readonly markerLabel = input('Repas planifiés ou archivés');
   readonly dateSelected = output<string>();
   protected readonly visibleMonth = signal(
     new Date(new Date().getFullYear(), new Date().getMonth(), 1),
@@ -36,7 +38,7 @@ export class MealCalendarComponent {
     const offset = (firstOfMonth.getDay() + 6) % 7;
     const firstDay = new Date(month.getFullYear(), month.getMonth(), 1 - offset);
     const today = toIsoDate(new Date());
-    const planDates = new Set(this.planDates());
+    const markedDates = new Set(this.markedDates());
 
     return Array.from({ length: 42 }, (_, index): CalendarDay => {
       const date = new Date(
@@ -50,7 +52,7 @@ export class MealCalendarComponent {
         dayNumber: date.getDate(),
         inMonth: date.getMonth() === month.getMonth(),
         isToday: isoDate === today,
-        hasPlan: planDates.has(isoDate),
+        hasMarker: markedDates.has(isoDate),
       };
     });
   });
@@ -88,7 +90,11 @@ export class MealCalendarComponent {
       month: 'long',
       year: 'numeric',
     }).format(new Date(`${day.date}T00:00:00`));
-    return [label, day.isToday ? 'aujourd’hui' : '', day.hasPlan ? 'repas planifiés' : '']
+    return [
+      label,
+      day.isToday ? 'aujourd’hui' : '',
+      day.hasMarker ? this.markerLabel().toLocaleLowerCase('fr-FR') : '',
+    ]
       .filter(Boolean)
       .join(', ');
   }
