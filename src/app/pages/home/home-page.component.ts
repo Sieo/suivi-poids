@@ -106,6 +106,20 @@ export class HomePageComponent {
   protected addWaterGlass(): void {
     this.workbook.addWaterGlass(todayIsoDate());
   }
+  protected updateSleepHours(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const value = input.value === '' ? null : Number(input.value);
+    if (value !== null && (!Number.isFinite(value) || value < 0 || value > 24)) {
+      return;
+    }
+
+    const loggedOn = todayIsoDate();
+    this.workbook.ensureDailyLog(loggedOn);
+    const log = this.workbook.data().dailyLogs.find((entry) => entry.loggedOn === loggedOn);
+    if (log) {
+      this.workbook.updateDailyLog(log.id, { sleepHours: value });
+    }
+  }
   protected readonly mealAdherence = computed(() => {
     const meals = this.workbook
       .data()

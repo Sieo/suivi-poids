@@ -83,7 +83,6 @@ h2,
   background: #fff;
   border: 1px solid #f0ede7;
   border-radius: 18px;
-  margin-top: 16px;
   padding: 18px;
 }
 
@@ -105,8 +104,26 @@ h2,
   background: white;
   border: 1px solid #f0ede7;
   border-radius: 19px;
-  margin-top: 16px;
   padding: 19px;
+}
+
+.selected-day-grid {
+  align-items: start;
+  display: grid;
+  gap: 16px;
+  grid-template-columns: 1.35fr 1fr;
+  margin-top: 16px;
+}
+
+.daily-log-empty button {
+  background: #253631;
+  border: 0;
+  border-radius: 18px;
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-size: 10px;
+  padding: 9px 13px;
 }
 
 .energy-badge {
@@ -313,5 +330,11 @@ h2,
 
   .meal-status {
     margin-left: 41px;
+  }
+}
+
+@media (max-width: 850px) {
+  .selected-day-grid {
+    grid-template-columns: 1fr;
   }
 }

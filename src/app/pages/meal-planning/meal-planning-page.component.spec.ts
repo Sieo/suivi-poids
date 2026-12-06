@@ -85,9 +85,58 @@ describe('MealPlanningPageComponent', () => {
     expect(compiled.querySelectorAll('.meal-row')).toHaveLength(3);
   });
 
+  it('shows and saves the daily log for the selected date', async () => {
+    const fixture = TestBed.createComponent(MealPlanningPageComponent);
+    await fixture.whenStable();
+    const compiled = fixture.nativeElement as HTMLElement;
+    const selectedLog = createDemoWorkbookData().dailyLogs[1];
+
+    (compiled.querySelector(`[data-date="${selectedLog.loggedOn}"]`) as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('.selected-day-grid > app-daily-log-card')).not.toBeNull();
+    const sleepInput = compiled.querySelector('[aria-label^="Sommeil du"]') as HTMLInputElement;
+    sleepInput.value = '7.5';
+    sleepInput.dispatchEvent(new Event('change'));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(
+      (
+        savedData as { dailyLogs: Array<{ loggedOn: string; sleepHours: number | null }> }
+      ).dailyLogs.find((log) => log.loggedOn === selectedLog.loggedOn)?.sleepHours,
+    ).toBe(7.5);
+  });
+
+  it('creates a daily log only when the user starts tracking an untracked date', async () => {
+    const fixture = TestBed.createComponent(MealPlanningPageComponent);
+    await fixture.whenStable();
+    const compiled = fixture.nativeElement as HTMLElement;
+    const nextMonth = new Date();
+    nextMonth.setMonth(nextMonth.getMonth() + 1, 1);
+    const untrackedDate = `${nextMonth.getFullYear()}-${String(nextMonth.getMonth() + 1).padStart(2, '0')}-${String(nextMonth.getDate()).padStart(2, '0')}`;
+
+    (compiled.querySelector(`[data-date="${untrackedDate}"]`) as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('.daily-log-empty button')).not.toBeNull();
+    (compiled.querySelector('.daily-log-empty button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(
+      (savedData as { dailyLogs: Array<{ loggedOn: string }> }).dailyLogs.some(
+        (log) => log.loggedOn === untrackedDate,
+      ),
+    ).toBe(true);
+    expect(compiled.querySelector('.selected-day-grid > app-daily-log-card')).not.toBeNull();
+  });
+
   it('should save a meal compliance status', async () => {
     const fixture = TestBed.createComponent(MealPlanningPageComponent);
     fixture.detectChanges();
+    const selectedDate = (
+      fixture.nativeElement.querySelector('.calendar-day.selected') as HTMLButtonElement
+    ).getAttribute('data-date');
 
     const statusSelect = fixture.nativeElement.querySelector(
       '[aria-label="Suivi : Petit-déjeuner"]',
@@ -98,14 +147,20 @@ describe('MealPlanningPageComponent', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
 
     expect(
-      (savedData as { mealPlans: Array<{ breakfast: { status: string } }> }).mealPlans[0].breakfast
-        .status,
+      (
+        savedData as {
+          mealPlans: Array<{ plannedOn: string; breakfast: { status: string } }>;
+        }
+      ).mealPlans.find((plan) => plan.plannedOn === selectedDate)?.breakfast.status,
     ).toBe('respected');
   });
 
   it('should save a replacement status and its description in the day comment', async () => {
     const fixture = TestBed.createComponent(MealPlanningPageComponent);
     fixture.detectChanges();
+    const selectedDate = (
+      fixture.nativeElement.querySelector('.calendar-day.selected') as HTMLButtonElement
+    ).getAttribute('data-date');
 
     const statusSelect = fixture.nativeElement.querySelector(
       '[aria-label="Suivi : Déjeuner"]',
@@ -121,8 +176,15 @@ describe('MealPlanningPageComponent', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
 
     expect(
-      (savedData as { mealPlans: Array<{ lunch: { status: string }; notes: string }> })
-        .mealPlans[0],
+      (
+        savedData as {
+          mealPlans: Array<{
+            plannedOn: string;
+            lunch: { status: string };
+            notes: string;
+          }>;
+        }
+      ).mealPlans.find((plan) => plan.plannedOn === selectedDate),
     ).toMatchObject({
       lunch: { status: 'replaced' },
       notes: 'Remplacé par une salade.',
@@ -132,6 +194,9 @@ describe('MealPlanningPageComponent', () => {
   it('should save notes for the selected day', async () => {
     const fixture = TestBed.createComponent(MealPlanningPageComponent);
     fixture.detectChanges();
+    const selectedDate = (
+      fixture.nativeElement.querySelector('.calendar-day.selected') as HTMLButtonElement
+    ).getAttribute('data-date');
 
     const notes = fixture.nativeElement.querySelector(
       '.notes-field textarea',
@@ -140,8 +205,10 @@ describe('MealPlanningPageComponent', () => {
     notes.dispatchEvent(new Event('change'));
     await new Promise((resolve) => setTimeout(resolve, 0));
 
-    expect((savedData as { mealPlans: Array<{ notes: string }> }).mealPlans[0].notes).toBe(
-      'Déjeuner pris plus tard.',
-    );
+    expect(
+      (savedData as { mealPlans: Array<{ plannedOn: string; notes: string }> }).mealPlans.find(
+        (plan) => plan.plannedOn === selectedDate,
+      )?.notes,
+    ).toBe('Déjeuner pris plus tard.');
   });
 });

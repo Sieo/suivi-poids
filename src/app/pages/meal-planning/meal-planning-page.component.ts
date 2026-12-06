@@ -2,6 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MealPlan, MealPeriod, MealStatus, Recipe } from '../../core/models';
 import { WorkbookDataService } from '../../core/services/workbook-data.service';
+import { DailyLogCardComponent } from '../../shared/components/daily-log-card/daily-log-card.component';
 import { MealCalendarComponent } from './components/meal-calendar/meal-calendar.component';
 import { MealPlanningHeroComponent } from './components/meal-planning-hero/meal-planning-hero.component';
 
@@ -9,7 +10,7 @@ const toIsoDate = (date: Date): string =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 
 @Component({
-  imports: [MealCalendarComponent, MealPlanningHeroComponent, RouterLink],
+  imports: [DailyLogCardComponent, MealCalendarComponent, MealPlanningHeroComponent, RouterLink],
   selector: 'app-meal-planning-page',
   styleUrl: './meal-planning-page.component.scss',
   templateUrl: './meal-planning-page.component.html',
@@ -29,6 +30,10 @@ export class MealPlanningPageComponent {
   });
   protected readonly selectedPlan = computed(
     () => this.allPlans().find((plan) => plan.plannedOn === this.selectedDate()) ?? null,
+  );
+  protected readonly selectedLog = computed(
+    () =>
+      this.workbook.data().dailyLogs.find((log) => log.loggedOn === this.selectedDate()) ?? null,
   );
   protected readonly selectedDayLabel = computed(() => {
     const label = new Intl.DateTimeFormat('fr-FR', {
@@ -89,5 +94,9 @@ export class MealPlanningPageComponent {
   protected recipeForMeal(plan: MealPlan, period: MealPeriod): Recipe | null {
     const recipeId = plan[period].recipeId;
     return this.workbook.data().recipes.find((recipe) => recipe.id === recipeId) ?? null;
+  }
+
+  protected startDailyLog(): void {
+    this.workbook.ensureDailyLog(this.selectedDate());
   }
 }

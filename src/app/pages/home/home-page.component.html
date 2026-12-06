@@ -138,17 +138,26 @@
           <small>Activité</small><strong>{{ todayLog()?.activity || 'À votre rythme' }}</strong>
         </div>
       </article>
-      <article class="balance-card sleep-card">
+      <label class="balance-card sleep-card">
         <span class="balance-icon" aria-hidden="true">☾</span>
         <div>
-          <small>Sommeil</small
-          ><strong>{{
-            todayLog()?.sleepHours === null || todayLog()?.sleepHours === undefined
-              ? '—'
-              : (todayLog()?.sleepHours | number: '1.1-1') + ' h'
-          }}</strong>
+          <small>Sommeil</small>
+          <strong class="sleep-value">
+            <input
+              type="number"
+              min="0"
+              max="24"
+              step="0.5"
+              inputmode="decimal"
+              [value]="todayLog()?.sleepHours ?? ''"
+              placeholder="—"
+              aria-label="Heures de sommeil aujourd’hui"
+              (change)="updateSleepHours($event)"
+            />
+            h
+          </strong>
         </div>
-      </article>
+      </label>
     </div>
     <button class="weekly-card" type="button" routerLink="/recapitulatif">
       <span class="weekly-icon" aria-hidden="true">⌁</span>

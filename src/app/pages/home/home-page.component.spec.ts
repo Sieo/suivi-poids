@@ -78,6 +78,25 @@ describe('HomePageComponent', () => {
     );
   });
 
+  it('saves sleep hours directly from the home page', async () => {
+    const workbook = TestBed.inject(WorkbookDataService);
+    const today = new Date();
+    const todayIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    const fixture = TestBed.createComponent(HomePageComponent);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const sleepInput = fixture.nativeElement.querySelector(
+      '[aria-label="Heures de sommeil aujourd’hui"]',
+    ) as HTMLInputElement;
+    sleepInput.value = '7.5';
+    sleepInput.dispatchEvent(new Event('change'));
+
+    expect(workbook.data().dailyLogs.find((log) => log.loggedOn === todayIso)?.sleepHours).toBe(
+      7.5,
+    );
+  });
+
   it('navigates to a meal recipe when its home card is clicked', async () => {
     const workbook = TestBed.inject(WorkbookDataService);
     const today = new Date();
