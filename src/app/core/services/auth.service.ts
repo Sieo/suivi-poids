@@ -48,7 +48,7 @@ export class AuthService {
       email,
       password,
       options: {
-        emailRedirectTo: new URL(document.baseURI).toString(),
+        emailRedirectTo: new URL('demarrage', document.baseURI).toString(),
       },
     });
     if (error) {

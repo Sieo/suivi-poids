@@ -3,6 +3,7 @@ export * from './daily-log.model';
 export * from './ingredient.model';
 export * from './meal-log.model';
 export * from './meal-plan.model';
+export * from './onboarding-profile.model';
 export * from './portion-guide.model';
 export * from './profile.model';
 export * from './recipe-ingredient.model';

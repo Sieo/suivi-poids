@@ -26,7 +26,8 @@ export class AuthPageComponent {
     this.auth.error.set(null);
 
     try {
-      if (this.creatingAccount()) {
+      const creatingAccount = this.creatingAccount();
+      if (creatingAccount) {
         const signedIn = await this.auth.signUp(this.email(), this.password());
         if (!signedIn) {
           this.message.set(
@@ -39,9 +40,15 @@ export class AuthPageComponent {
       }
 
       const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
-      const destination =
+      const safeReturnUrl =
         returnUrl?.startsWith('/') && !returnUrl.startsWith('//') ? returnUrl : '/planning-semaine';
-      await this.router.navigateByUrl(destination);
+      if (creatingAccount) {
+        await this.router.navigate(['/demarrage'], {
+          queryParams: safeReturnUrl === '/planning-semaine' ? {} : { returnUrl: safeReturnUrl },
+        });
+      } else {
+        await this.router.navigateByUrl(safeReturnUrl);
+      }
     } catch {
       // The authentication service exposes the Supabase error to the form.
     } finally {

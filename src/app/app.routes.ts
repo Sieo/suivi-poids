@@ -16,6 +16,14 @@ export const routes: Routes = [
       import('./pages/auth/auth-page.component').then((module) => module.AuthPageComponent),
   },
   {
+    path: 'demarrage',
+    canActivate: [requireAuth],
+    loadComponent: () =>
+      import('./pages/onboarding/onboarding-page.component').then(
+        (module) => module.OnboardingPageComponent,
+      ),
+  },
+  {
     path: 'recapitulatif',
     canActivate: [requireAuth],
     loadComponent: () =>

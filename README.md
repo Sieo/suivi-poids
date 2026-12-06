@@ -10,6 +10,13 @@ Selon la configuration Auth du projet Supabase, la création du compte peut
 nécessiter une confirmation par e-mail. Les routes de suivi sont réservées aux
 utilisateurs connectés.
 
+Après la création du compte, un tutoriel facultatif présente les principales
+pages et propose un modèle Excel vierge pour une semaine. Il peut être repris
+depuis la page **Profil**. L’âge, la taille, le poids et les objectifs saisis
+pendant cette étape ne sont pas enregistrés dans le compte. Ils ne sont ajoutés
+à un onglet **Contexte IA** du modèle téléchargé qu’après consentement explicite.
+Cet onglet complémentaire est ignoré lors de l’import dans Tempo.
+
 Chaque compte dispose d’une ligne privée dans `public.user_workbooks`. Le
 contrôle d’accès est appliqué par Postgres avec Row Level Security : les
 politiques vérifient `auth.uid() = user_id` pour chaque lecture et écriture.
@@ -63,12 +70,17 @@ compris les jours archivés du planning.
 La feuille **Suivi quotidien** exporte toutes les dates de l’historique ; les
 dates complètes permettent de réimporter aussi les entrées antérieures à la
 semaine affichée.
+Le modèle de démarrage reprend les cinq feuilles obligatoires et la feuille
+facultative « recettes », avec les en-têtes attendus et les dates de la semaine
+à venir.
 
 ## Pages
 
 - **Planning semaine** : calendrier mensuel des jours planifiés ou archivés,
   détail des repas du jour sélectionné, suivi « À renseigner », « Respecté » ou
   « Non respecté », et notes de journée.
+- **Tutoriel de démarrage** : repères facultatifs, présentation des pages et
+  téléchargement d’un modèle Excel vierge à transmettre à une IA.
 - **Récapitulatif** : évolution des pesées, moyenne d’hydratation et de sommeil,
   ainsi que le suivi des repas, avec des repères indicatifs sans jugement.
 - **Repères portions** : repères importés sur les quantités et la pesée.

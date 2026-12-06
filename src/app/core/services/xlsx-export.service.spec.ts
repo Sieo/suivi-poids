@@ -1,6 +1,6 @@
 import { createDemoWorkbookData } from '../data/demo-workbook-data';
 import { parseWorkbookSheets } from './xlsx-import.service';
-import { buildWorkbookSheets } from './xlsx-export.service';
+import { buildTemplateWorkbookSheets, buildWorkbookSheets } from './xlsx-export.service';
 
 describe('buildWorkbookSheets', () => {
   it('exports the six importable sheets and preserves the tracked fields', () => {
@@ -22,6 +22,7 @@ describe('buildWorkbookSheets', () => {
       isPurchased: true,
       note: null,
     });
+
     data.portionGuides.push({
       id: 'portion-1',
       food: 'Riz',
@@ -97,7 +98,7 @@ describe('buildWorkbookSheets', () => {
     expect(imported.portionGuides[0]).toMatchObject({ food: 'Riz', portion: '60 g' });
     expect(imported.readingItems[0].content).toBe('Boire régulièrement.');
     expect(imported.recipes[0]).toMatchObject({
-      id: 'recipe-2026-11-16-breakfast',
+      id: `recipe-${plan.plannedOn}-breakfast`,
       name: 'Porridge maison',
       ingredients: 'Flocons d’avoine, lait végétal.',
       plannedOn: plan.plannedOn,
@@ -122,6 +123,57 @@ describe('buildWorkbookSheets', () => {
     expect(sheets[4].data[0][0]).toContain('semaine du 28 décembre 2026 au 3 janvier 2027');
     expect(() =>
       parseWorkbookSheets(sheets as Parameters<typeof parseWorkbookSheets>[0], 'tempo-export.xlsx'),
+    ).not.toThrow();
+  });
+});
+
+describe('buildTemplateWorkbookSheets', () => {
+  it('creates a blank, importable week starting on the current or next Monday', () => {
+    const sheets = buildTemplateWorkbookSheets(new Date(2026, 11, 6));
+    const planning = sheets.find((sheet) => sheet.sheet === 'Planning semaine');
+    const dailyTracking = sheets.find((sheet) => sheet.sheet === 'Suivi quotidien');
+
+    expect(sheets.map((sheet) => sheet.sheet)).toEqual([
+      'Planning semaine',
+      'Repères portions',
+      'Liste de courses',
+      'Suivi quotidien',
+      'À lire',
+      'recettes',
+    ]);
+    expect(planning?.data).toHaveLength(8);
+    expect(dailyTracking?.data).toHaveLength(8);
+    expect(sheets.some((sheet) => sheet.sheet === 'Contexte IA')).toBe(false);
+
+    const imported = parseWorkbookSheets(
+      sheets as Parameters<typeof parseWorkbookSheets>[0],
+      'tempo-modele.xlsx',
+    );
+    expect(imported.week.startsOn).toBe('2026-12-07');
+    expect(imported.week.endsOn).toBe('2026-12-13');
+    expect(imported.mealPlans).toHaveLength(7);
+    expect(imported.dailyLogs).toHaveLength(7);
+    expect(imported.mealPlans.every((plan) => !plan.breakfast.description)).toBe(true);
+  });
+
+  it('adds personal details to a separate sheet only when a profile is supplied', () => {
+    const sheets = buildTemplateWorkbookSheets(new Date(2026, 11, 6), {
+      ageYears: 32,
+      heightCm: null,
+      weightKg: 68.5,
+      goals: ['Manger plus sainement'],
+      customGoal: '',
+    });
+    const context = sheets.find((sheet) => sheet.sheet === 'Contexte IA');
+
+    expect(context?.data).toEqual([
+      ['Information personnelle partagée avec l’IA', 'Valeur'],
+      ['Âge (ans)', 32],
+      ['Poids actuel (kg)', 68.5],
+      ['Objectif(s)', 'Manger plus sainement'],
+    ]);
+    expect(() =>
+      parseWorkbookSheets(sheets as Parameters<typeof parseWorkbookSheets>[0], 'tempo-modele.xlsx'),
     ).not.toThrow();
   });
 });

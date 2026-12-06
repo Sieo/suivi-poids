@@ -1,8 +1,15 @@
 import { Injectable } from '@angular/core';
-import { MealPeriod, MealStatus, WorkbookData } from '../models';
+import { MealPeriod, MealStatus, OnboardingProfile, WorkbookData } from '../models';
 
 type ExportCell = string | number | boolean | null;
 type ExportSheet = { sheet: string; data: ExportCell[][] };
+type TemplateProfile = Pick<
+  OnboardingProfile,
+  'ageYears' | 'heightCm' | 'weightKg' | 'goals' | 'customGoal'
+>;
+
+const isoDate = (date: Date): string =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 
 const fullDateLabel = (isoDate: string): string => {
   const date = new Date(`${isoDate}T00:00:00`);
@@ -197,11 +204,105 @@ export const buildWorkbookSheets = (data: WorkbookData): ExportSheet[] => {
   ];
 };
 
+export const buildTemplateWorkbookSheets = (
+  fromDate = new Date(),
+  profile?: TemplateProfile,
+): ExportSheet[] => {
+  const startsOn = new Date(fromDate.getFullYear(), fromDate.getMonth(), fromDate.getDate());
+  startsOn.setDate(startsOn.getDate() + ((8 - startsOn.getDay()) % 7));
+  const endsOn = new Date(startsOn);
+  endsOn.setDate(endsOn.getDate() + 6);
+  const startsOnIso = isoDate(startsOn);
+  const endsOnIso = isoDate(endsOn);
+  const days = Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(startsOn);
+    date.setDate(startsOn.getDate() + index);
+    return isoDate(date);
+  });
+  const workbook: WorkbookData = {
+    version: 1,
+    sourceFileName: null,
+    importedAt: null,
+    week: {
+      id: `template-${startsOnIso}`,
+      profileId: 'template',
+      startsOn: startsOnIso,
+      endsOn: endsOnIso,
+      title: 'Planning de démarrage',
+      notes: null,
+    },
+    mealPlans: days.map((date) => ({
+      id: `template-${date}`,
+      weekId: `template-${startsOnIso}`,
+      plannedOn: date,
+      dayLabel: fullDateLabel(date),
+      breakfast: { description: '', status: 'planned' },
+      lunch: { description: '', status: 'planned' },
+      dinner: { description: '', status: 'planned' },
+      snacks: '',
+      estimatedKcal: '',
+      notes: '',
+    })),
+    recipes: [],
+    portionGuides: [],
+    shoppingItems: [],
+    dailyLogs: days.map((date) => ({
+      id: `template-${date}`,
+      profileId: 'template',
+      loggedOn: date,
+      weightKg: null,
+      hungerLevel: null,
+      waterGlasses: null,
+      activity: '',
+      mealsFollowed: '',
+      snacksConsumed: '',
+      emotionalHunger: null,
+      sleepHours: null,
+      notes: null,
+    })),
+    readingItems: [],
+  };
+  const sheets = buildWorkbookSheets(workbook);
+
+  if (profile) {
+    const objective = [
+      ...profile.goals.filter((goal) => goal !== 'Autre'),
+      profile.customGoal.trim(),
+    ]
+      .filter(Boolean)
+      .join(', ');
+    const details: ExportCell[][] = [
+      ['Information personnelle partagée avec l’IA', 'Valeur'],
+      ...(profile.ageYears === null ? [] : [['Âge (ans)', profile.ageYears] as ExportCell[]]),
+      ...(profile.heightCm === null ? [] : [['Taille (cm)', profile.heightCm] as ExportCell[]]),
+      ...(profile.weightKg === null
+        ? []
+        : [['Poids actuel (kg)', profile.weightKg] as ExportCell[]]),
+      ...(objective ? [['Objectif(s)', objective] as ExportCell[]] : []),
+    ];
+
+    if (details.length > 1) {
+      sheets.push({ sheet: 'Contexte IA', data: details });
+    }
+  }
+
+  return sheets;
+};
+
 @Injectable({ providedIn: 'root' })
 export class XlsxExportService {
   async download(data: WorkbookData): Promise<void> {
+    await this.downloadSheets(buildWorkbookSheets(data), `tempo-${data.week.startsOn}.xlsx`);
+  }
+
+  async downloadTemplate(profile?: TemplateProfile): Promise<void> {
+    const sheets = buildTemplateWorkbookSheets(new Date(), profile);
+    await this.downloadSheets(sheets, 'tempo-modele.xlsx');
+  }
+
+  private async downloadSheets(sheets: ExportSheet[], fileName: string): Promise<void> {
     const { default: writeExcelFile } = await import('write-excel-file/browser');
-    const sheetData = buildWorkbookSheets(data).map(({ sheet, data: rows }) => ({
+    const sheetData = sheets.map(({ sheet, data: rows }) => ({
       sheet,
       data: rows,
     }));
@@ -209,7 +310,7 @@ export class XlsxExportService {
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
     anchor.href = url;
-    anchor.download = `tempo-${data.week.startsOn}.xlsx`;
+    anchor.download = fileName;
     document.body.appendChild(anchor);
     anchor.click();
     window.setTimeout(() => {

@@ -1,0 +1,219 @@
+<div class="page-content onboarding-page">
+  <header class="onboarding-heading">
+    <p class="eyebrow">BIENVENUE SUR TEMPO</p>
+    <h1>Un suivi qui vous ressemble</h1>
+    <p>
+      Quelques repères pour préparer votre première semaine, sans obligation de tout renseigner.
+    </p>
+  </header>
+
+  <nav class="step-indicator" aria-label="Étapes de démarrage">
+    <span
+      [class.active]="step() === 'profile'"
+      [attr.aria-current]="step() === 'profile' ? 'step' : null"
+      >1. Vos repères</span
+    >
+    <span
+      [class.active]="step() === 'tutorial'"
+      [attr.aria-current]="step() === 'tutorial' ? 'step' : null"
+      >2. Le tutoriel</span
+    >
+    <span
+      [class.active]="step() === 'template'"
+      [attr.aria-current]="step() === 'template' ? 'step' : null"
+      >3. Votre modèle</span
+    >
+  </nav>
+
+  @if (step() === 'profile') {
+    <section class="onboarding-card" aria-labelledby="profile-step-heading">
+      <div class="card-heading">
+        <p class="section-kicker">FACULTATIF</p>
+        <h2 id="profile-step-heading">Quels sont vos repères ?</h2>
+        <p>
+          Ces informations ne sont pas enregistrées dans votre compte. Elles ne seront ajoutées au
+          fichier téléchargé que si vous le choisissez explicitement.
+        </p>
+      </div>
+
+      <div class="profile-fields">
+        <label>
+          Âge
+          <span class="input-unit">
+            <input
+              type="number"
+              min="1"
+              max="120"
+              step="1"
+              inputmode="numeric"
+              [ngModel]="profile().ageYears"
+              (ngModelChange)="setNumber('ageYears', $event)"
+              name="ageYears"
+              placeholder="Facultatif"
+            />
+            <span>ans</span>
+          </span>
+        </label>
+        <label>
+          Taille
+          <span class="input-unit">
+            <input
+              type="number"
+              min="1"
+              max="300"
+              step="1"
+              inputmode="numeric"
+              [ngModel]="profile().heightCm"
+              (ngModelChange)="setNumber('heightCm', $event)"
+              name="heightCm"
+              placeholder="Facultatif"
+            />
+            <span>cm</span>
+          </span>
+        </label>
+        <label>
+          Poids actuel
+          <span class="input-unit">
+            <input
+              type="number"
+              min="0"
+              max="500"
+              step="0.1"
+              inputmode="decimal"
+              [ngModel]="profile().weightKg"
+              (ngModelChange)="setNumber('weightKg', $event)"
+              name="weightKg"
+              placeholder="Facultatif"
+            />
+            <span>kg</span>
+          </span>
+        </label>
+      </div>
+      @if (profileError(); as error) {
+        <p class="profile-error" role="alert">{{ error }}</p>
+      }
+
+      <fieldset class="objective-field">
+        <legend>Qu’aimeriez-vous privilégier ? <small>Plusieurs choix possibles</small></legend>
+        <div class="objective-options">
+          @for (objective of selectedObjectives; track objective) {
+            <label>
+              <input
+                type="checkbox"
+                [checked]="profile().goals.includes(objective)"
+                (change)="toggleObjective(objective, $event)"
+              />
+              <span>{{ objective }}</span>
+            </label>
+          }
+        </div>
+        @if (profile().goals.includes('Autre')) {
+          <label class="custom-goal">
+            Votre objectif
+            <input
+              type="text"
+              maxlength="120"
+              [ngModel]="profile().customGoal"
+              (ngModelChange)="setCustomGoal($event)"
+              name="customGoal"
+              placeholder="À votre façon…"
+            />
+          </label>
+        }
+      </fieldset>
+
+      <div class="step-actions">
+        <span>Vous pourrez aussi passer cette étape.</span>
+        <button type="button" class="primary-button" (click)="beginTutorial()">
+          Découvrir l’application <span aria-hidden="true">›</span>
+        </button>
+      </div>
+    </section>
+  }
+
+  @if (step() === 'tutorial') {
+    <section class="onboarding-card tutorial-card" aria-labelledby="tutorial-heading">
+      <div class="tutorial-progress">
+        <span>ÉTAPE {{ tutorialStep() + 1 }} SUR {{ tutorialSections.length }}</span>
+        <div
+          class="progress-track"
+          role="progressbar"
+          [attr.aria-valuenow]="tutorialStep() + 1"
+          [attr.aria-valuemin]="1"
+          [attr.aria-valuemax]="tutorialSections.length"
+        >
+          <span [style.width.%]="((tutorialStep() + 1) / tutorialSections.length) * 100"></span>
+        </div>
+      </div>
+      <p class="tutorial-icon" aria-hidden="true">
+        {{ ['▦', '✦', '↥', '◉'][tutorialStep()] }}
+      </p>
+      <h2 id="tutorial-heading">{{ tutorialSections[tutorialStep()].title }}</h2>
+      <p class="tutorial-description">{{ tutorialSections[tutorialStep()].description }}</p>
+      <div class="step-actions tutorial-actions">
+        <button type="button" class="text-button" (click)="skipTutorial()">
+          Passer le tutoriel
+        </button>
+        <div>
+          <button type="button" class="secondary-button" (click)="previousTutorialStep()">
+            Retour
+          </button>
+          <button type="button" class="primary-button" (click)="nextTutorialStep()">
+            {{ tutorialStep() === tutorialSections.length - 1 ? 'Voir le modèle' : 'Suivant' }}
+            <span aria-hidden="true">›</span>
+          </button>
+        </div>
+      </div>
+    </section>
+  }
+
+  @if (step() === 'template') {
+    <section class="onboarding-card template-card" aria-labelledby="template-heading">
+      <p class="section-kicker">PRÊT POUR LA SUITE</p>
+      <h2 id="template-heading">Téléchargez votre modèle de planning</h2>
+      <p>
+        Le fichier Excel contient une semaine vierge, dans le format attendu par Tempo. Vous pouvez
+        le transmettre à une IA pour obtenir une proposition de planning, puis l’importer dans
+        l’application.
+      </p>
+
+      <label class="consent-option">
+        <input
+          type="checkbox"
+          [checked]="includeProfileInTemplate()"
+          [disabled]="!hasProfileDetails()"
+          (change)="setIncludeProfile($event)"
+        />
+        <span>
+          <strong>Inclure mes repères dans un onglet « Contexte IA »</strong>
+          <small>
+            Âge, taille, poids et objectifs seront intégrés au fichier que vous choisissez de
+            transmettre. Tempo ne les conservera pas et l’import les ignorera.
+          </small>
+        </span>
+      </label>
+
+      @if (downloadError(); as error) {
+        <p class="download-error" role="alert">{{ error }}</p>
+      }
+
+      <div class="template-actions">
+        <button
+          type="button"
+          class="primary-button download-button"
+          [disabled]="downloading()"
+          (click)="downloadTemplate()"
+        >
+          {{ downloading() ? 'Préparation…' : 'Télécharger le modèle Excel' }}
+          <span aria-hidden="true">↧</span>
+        </button>
+        <button type="button" class="text-button" (click)="finish()">
+          Continuer sans télécharger
+        </button>
+      </div>
+      <button type="button" class="back-link" (click)="step.set('tutorial')">
+        ← Revoir le tutoriel
+      </button>
+    </section>
+  }
+</div>

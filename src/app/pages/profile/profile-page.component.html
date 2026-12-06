@@ -42,9 +42,7 @@
             <strong>Nom affiché</strong>
             <small>{{ displayName() }}</small>
           </span>
-          <button type="button" class="secondary-button" (click)="beginNameEdit()">
-            Modifier
-          </button>
+          <button type="button" class="secondary-button" (click)="beginNameEdit()">Modifier</button>
         </div>
         @if (nameNotice(); as notice) {
           <p class="name-message success-message" role="status">{{ notice }}</p>
@@ -89,6 +87,14 @@
   <section class="profile-section">
     <p class="section-label">RESSOURCES</p>
     <div class="profile-links">
+      <a routerLink="/demarrage">
+        <span class="profile-link-icon green-icon" aria-hidden="true">✦</span>
+        <span
+          ><strong>Tutoriel de démarrage</strong
+          ><small>Revoir les étapes et le modèle Excel</small></span
+        >
+        <span class="chevron" aria-hidden="true">›</span>
+      </a>
       <a routerLink="/reperes-portions">
         <span class="profile-link-icon blue-icon" aria-hidden="true">◉</span>
         <span
