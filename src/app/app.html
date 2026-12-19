@@ -1,11 +1,13 @@
 @if (!auth.initialized()) {
   <main class="session-loading" role="status">Connexion à votre espace…</main>
 } @else if (auth.user()) {
-  <app-sidebar [attr.inert]="workbook.signingOut() ? '' : null" />
-  <main class="main-content" [attr.inert]="workbook.signingOut() ? '' : null">
-    <app-workbook-toolbar />
-    <router-outlet />
-  </main>
+  <div class="app-shell">
+    <app-sidebar [attr.inert]="workbook.signingOut() ? '' : null" />
+    <main class="main-content" [attr.inert]="workbook.signingOut() ? '' : null">
+      <app-workbook-toolbar />
+      <router-outlet />
+    </main>
+  </div>
 } @else {
   <router-outlet />
 }

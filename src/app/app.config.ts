@@ -11,6 +11,7 @@ import { routes } from './app.routes';
 import { SupabaseWorkbookStorage } from './core/storage/supabase-workbook.storage';
 import { SUPABASE_CLIENT } from './core/supabase/supabase-client';
 import { supabaseConfig } from './core/supabase/supabase.config';
+import type { Database } from './core/supabase/database.types';
 import { WORKBOOK_STORAGE } from './core/storage/workbook-storage';
 import { provideServiceWorker } from '@angular/service-worker';
 
@@ -25,7 +26,7 @@ export const appConfig: ApplicationConfig = {
       provide: SUPABASE_CLIENT,
       useFactory: () =>
         import('@supabase/supabase-js').then(({ createClient }) =>
-          createClient(supabaseConfig.url, supabaseConfig.publishableKey),
+          createClient<Database>(supabaseConfig.url, supabaseConfig.publishableKey),
         ),
     },
     {

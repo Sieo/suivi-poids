@@ -1,0 +1,332 @@
+.sport-calendar,
+.history-filters,
+.history-card,
+.history-empty {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+
+.week-statistics {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 16px;
+}
+
+.week-statistics article {
+  background: var(--sage-soft);
+  border-radius: 12px;
+  display: grid;
+  gap: 5px;
+  padding: 14px;
+}
+
+.week-statistics span {
+  color: var(--ink-soft);
+  font-size: 10px;
+}
+
+.week-statistics strong {
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.sport-calendar {
+  margin-top: 20px;
+  max-width: 520px;
+  padding: 18px;
+}
+
+.calendar-heading {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.calendar-heading h2 {
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0;
+  text-transform: capitalize;
+}
+
+.calendar-heading button,
+.calendar-day {
+  background: transparent;
+  border: 0;
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+}
+
+.calendar-heading button {
+  border-radius: 8px;
+  min-height: 44px;
+  min-width: 44px;
+}
+
+.calendar-grid {
+  display: grid;
+  gap: 4px;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.calendar-weekdays {
+  color: var(--ink-soft);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 0 0 5px;
+  text-align: center;
+}
+
+.calendar-day {
+  align-items: center;
+  border-radius: 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  justify-content: center;
+  min-height: 44px;
+  padding: 3px;
+}
+
+.calendar-day.outside-month {
+  color: var(--ink-soft);
+  opacity: 0.45;
+}
+
+.calendar-day.has-session {
+  background: var(--sage-soft);
+  color: #355b39;
+  font-weight: 700;
+}
+
+.calendar-day.selected {
+  outline: 2px solid var(--coral);
+  outline-offset: -2px;
+}
+
+.session-dot,
+.calendar-legend span {
+  background: var(--sage);
+  border-radius: 50%;
+  height: 5px;
+  width: 5px;
+}
+
+.calendar-legend {
+  align-items: center;
+  color: var(--ink-soft);
+  display: flex;
+  font-size: 10px;
+  gap: 7px;
+  margin: 10px 0 0;
+}
+
+.history-filters {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 16px;
+  padding: 16px;
+}
+
+.history-filters label {
+  display: grid;
+  gap: 6px;
+}
+
+.history-filters label span {
+  color: var(--ink-soft);
+  font-size: 10px;
+}
+
+.history-filters select {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--ink);
+  font: inherit;
+  min-height: 42px;
+  padding: 8px;
+}
+
+.history-export {
+  align-items: center;
+  background: var(--sage-soft);
+  border-radius: 14px;
+  display: flex;
+  gap: 14px;
+  justify-content: space-between;
+  margin-top: 12px;
+  padding: 14px 16px;
+}
+
+.history-export strong {
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.history-export p {
+  color: var(--ink-soft);
+  font-size: 10px;
+  line-height: 1.5;
+  margin: 4px 0 0;
+}
+
+.history-export button {
+  background: var(--ink);
+  border: 0;
+  border-radius: 9px;
+  color: var(--paper);
+  cursor: pointer;
+  flex: 0 0 auto;
+  font: inherit;
+  font-size: 10px;
+  min-height: 44px;
+  padding: 9px 13px;
+}
+
+.history-export button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.export-notice {
+  color: #355b39;
+  font-size: 11px;
+}
+
+.history-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.history-card {
+  padding: 16px;
+}
+
+.history-card-main {
+  color: var(--ink-soft);
+  display: grid;
+  gap: 5px;
+  text-decoration: none;
+}
+
+.history-card-main strong {
+  color: var(--ink);
+  font-size: 15px;
+}
+
+.history-card-main > span {
+  font-size: 11px;
+}
+
+.history-date {
+  color: var(--coral);
+  font-size: 10px !important;
+  text-transform: capitalize;
+}
+
+.history-feeling {
+  color: var(--ink-soft);
+  font-style: italic;
+}
+
+.history-actions {
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 12px;
+  padding-top: 10px;
+}
+
+.history-actions button,
+.history-actions a,
+.history-pagination button,
+.history-empty + button {
+  background: none;
+  border: 0;
+  color: var(--coral);
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  min-height: 44px;
+  padding: 6px 4px;
+  text-decoration: none;
+}
+
+.history-actions .delete-action {
+  color: #9c4636;
+}
+
+.history-pagination {
+  align-items: center;
+  color: var(--ink-soft);
+  display: flex;
+  font-size: 10px;
+  justify-content: space-between;
+  margin: 12px 0 28px;
+}
+
+.history-pagination button {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  min-height: 44px;
+  padding: 8px 12px;
+}
+
+.history-pagination button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.history-empty {
+  margin-top: 16px;
+  padding: 28px 20px;
+  text-align: center;
+}
+
+.history-empty h2 {
+  color: var(--ink);
+  font-size: 16px;
+  margin: 0 0 8px;
+}
+
+.history-empty p {
+  color: var(--ink-soft);
+  font-size: 12px;
+  margin: 0;
+}
+
+@media (max-width: 620px) {
+  .history-filters {
+    grid-template-columns: 1fr;
+  }
+
+  .history-export {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .sport-calendar {
+    padding: 12px;
+  }
+
+  .week-statistics {
+    gap: 8px;
+  }
+
+  .week-statistics article {
+    padding: 12px;
+  }
+
+  .calendar-day {
+    min-height: 38px;
+  }
+}

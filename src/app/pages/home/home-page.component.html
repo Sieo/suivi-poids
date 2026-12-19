@@ -181,4 +181,25 @@
       <span class="weekly-arrow" aria-hidden="true">›</span>
     </button>
   </section>
+
+  <section class="home-sport-summary" aria-label="Résumé sportif de la semaine">
+    <div class="home-sport-heading">
+      <span class="balance-icon" aria-hidden="true">↗</span>
+      <div>
+        <small>Cette semaine</small>
+        <h2>Mon activité sportive</h2>
+      </div>
+    </div>
+    @if (sport.loading()) {
+      <p role="status">Chargement du résumé sportif…</p>
+    } @else if (sport.error()) {
+      <p class="home-sport-error" role="alert">{{ sport.error() }}</p>
+    } @else {
+      <div class="home-sport-metrics">
+        <strong>{{ weekSessionCountLabel() }}</strong>
+        <span>{{ weekDurationLabel() }} d’activité</span>
+      </div>
+    }
+    <a routerLink="/sport">Ouvrir mon espace sport <span aria-hidden="true">›</span></a>
+  </section>
 </div>

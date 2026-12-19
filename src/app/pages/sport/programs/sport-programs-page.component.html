@@ -1,0 +1,357 @@
+<div class="page-content sport-page programs-page">
+  <header class="page-heading">
+    <a class="back-link" routerLink="/sport">← Espace sport</a>
+    <p class="eyebrow">VOTRE ENTRAÎNEMENT</p>
+    <h1>Programmes</h1>
+    <p>Composez vos séances à partir de votre catalogue et définissez vos repères.</p>
+  </header>
+
+  @if (programs.error()) {
+    <p class="sport-error" role="alert">{{ programs.error() }}</p>
+  }
+  @if (exerciseCatalog.error()) {
+    <p class="sport-error" role="alert">{{ exerciseCatalog.error() }}</p>
+  }
+  @if (notice()) {
+    <p class="program-notice" role="status">{{ notice() }}</p>
+  }
+
+  <div class="program-toolbar">
+    <label class="archived-filter">
+      <input
+        type="checkbox"
+        name="showArchived"
+        [ngModel]="showArchived()"
+        (ngModelChange)="showArchived.set($event)"
+      />
+      <span>Afficher les programmes archivés</span>
+    </label>
+    <button class="primary-button" type="button" (click)="startNewProgram()">
+      Créer un programme
+    </button>
+  </div>
+
+  @if (formOpen()) {
+    <form class="program-form" (ngSubmit)="saveProgram()">
+      <div class="form-heading">
+        <div>
+          <p class="section-kicker">
+            @if (editingProgramId()) {
+              MODIFICATION
+            } @else if (duplicateDraft()) {
+              DUPLICATION
+            } @else {
+              NOUVEAU PROGRAMME
+            }
+          </p>
+          <h2>
+            @if (editingProgramId()) {
+              Modifier le programme
+            } @else if (duplicateDraft()) {
+              Dupliquer un programme
+            } @else {
+              Créer un programme
+            }
+          </h2>
+        </div>
+        <button class="text-button" type="button" (click)="cancelEdit()">Fermer</button>
+      </div>
+
+      <div class="program-form-grid">
+        <label>
+          Nom du programme <span aria-hidden="true">*</span>
+          <input
+            name="programName"
+            type="text"
+            maxlength="100"
+            required
+            [ngModel]="draftName()"
+            (ngModelChange)="draftName.set($event)"
+          />
+        </label>
+        <label>
+          Description
+          <textarea
+            name="programDescription"
+            rows="2"
+            [ngModel]="draftDescription()"
+            (ngModelChange)="draftDescription.set($event)"
+          ></textarea>
+        </label>
+      </div>
+
+      <div class="exercise-form-heading">
+        <div>
+          <p class="section-kicker">CONTENU</p>
+          <h3>Exercices de la séance</h3>
+        </div>
+        <div class="add-exercise">
+          <label>
+            <span class="visually-hidden">Choisir un exercice à ajouter</span>
+            <select
+              name="exerciseToAdd"
+              [ngModel]="selectedExerciseId()"
+              (ngModelChange)="selectedExerciseId.set($event)"
+              [disabled]="activeExercises().length === 0"
+            >
+              @for (exercise of activeExercises(); track exercise.id) {
+                <option [value]="exercise.id">{{ exercise.name }}</option>
+              }
+            </select>
+          </label>
+          <button
+            class="secondary-button"
+            type="button"
+            [disabled]="!selectedExerciseId()"
+            (click)="addExercise()"
+          >
+            Ajouter
+          </button>
+        </div>
+      </div>
+
+      @if (activeExercises().length === 0) {
+        <p class="form-hint">
+          Aucun exercice actif n’est disponible. Ajoutez-en d’abord dans le
+          <a routerLink="/sport/exercices">catalogue d’exercices</a>.
+        </p>
+      }
+
+      @if (draftExercises().length > 0) {
+        <div class="program-exercise-list">
+          @for (exercise of draftExercises(); track $index; let index = $index) {
+            <fieldset class="program-exercise">
+              <legend>Exercice {{ index + 1 }}</legend>
+              <div class="program-exercise-heading">
+                <label>
+                  Exercice
+                  <select
+                    [name]="'exercise-' + index"
+                    [ngModel]="exercise.exerciseId"
+                    (ngModelChange)="updateExerciseSelection(index, $event)"
+                  >
+                    @for (option of exerciseOptions(exercise.exerciseId); track option.id) {
+                      <option [value]="option.id">
+                        {{ option.name }}{{ option.isArchived ? ' (archivé)' : '' }}
+                      </option>
+                    }
+                  </select>
+                </label>
+                <div class="exercise-order-actions">
+                  <button
+                    type="button"
+                    [attr.aria-label]="
+                      'Déplacer ' + exerciseName(exercise.exerciseId) + ' vers le haut'
+                    "
+                    [disabled]="index === 0"
+                    (click)="moveExercise(index, -1)"
+                  >
+                    ↑
+                  </button>
+                  <button
+                    type="button"
+                    [attr.aria-label]="
+                      'Déplacer ' + exerciseName(exercise.exerciseId) + ' vers le bas'
+                    "
+                    [disabled]="index === draftExercises().length - 1"
+                    (click)="moveExercise(index, 1)"
+                  >
+                    ↓
+                  </button>
+                  <button
+                    class="remove-exercise"
+                    type="button"
+                    [attr.aria-label]="'Retirer ' + exerciseName(exercise.exerciseId)"
+                    (click)="removeExercise(index)"
+                  >
+                    Retirer
+                  </button>
+                </div>
+              </div>
+
+              <div class="target-grid">
+                <label>
+                  Séries
+                  <input
+                    [name]="'sets-' + index"
+                    type="number"
+                    min="1"
+                    step="1"
+                    [ngModel]="exercise.targetSets"
+                    (ngModelChange)="updateTarget(index, 'targetSets', $event)"
+                  />
+                </label>
+                <label>
+                  Répétitions
+                  <input
+                    [name]="'reps-' + index"
+                    type="number"
+                    min="1"
+                    step="1"
+                    [ngModel]="exercise.targetReps"
+                    (ngModelChange)="updateTarget(index, 'targetReps', $event)"
+                  />
+                </label>
+                <label>
+                  Charge indicative (kg)
+                  <input
+                    [name]="'weight-' + index"
+                    type="number"
+                    min="0"
+                    step="0.1"
+                    [ngModel]="exercise.targetWeightKg"
+                    (ngModelChange)="updateTarget(index, 'targetWeightKg', $event)"
+                  />
+                </label>
+                <label>
+                  Durée cible (secondes)
+                  <input
+                    [name]="'duration-' + index"
+                    type="number"
+                    min="0"
+                    step="1"
+                    [ngModel]="exercise.targetDurationSeconds"
+                    (ngModelChange)="updateTarget(index, 'targetDurationSeconds', $event)"
+                  />
+                </label>
+                <label>
+                  Repos (secondes)
+                  <input
+                    [name]="'rest-' + index"
+                    type="number"
+                    min="0"
+                    step="1"
+                    [ngModel]="exercise.restSeconds"
+                    (ngModelChange)="updateTarget(index, 'restSeconds', $event)"
+                  />
+                </label>
+                <label class="wide-field">
+                  Commentaire
+                  <input
+                    [name]="'notes-' + index"
+                    type="text"
+                    maxlength="500"
+                    [ngModel]="exercise.notes ?? ''"
+                    (ngModelChange)="updateExerciseNotes(index, $event)"
+                  />
+                </label>
+              </div>
+            </fieldset>
+          }
+        </div>
+      } @else {
+        <p class="form-hint">
+          Vous pourrez ajouter des exercices à ce programme quand vous le souhaitez.
+        </p>
+      }
+
+      <div class="form-actions">
+        <button class="text-button" type="button" (click)="cancelEdit()">Annuler</button>
+        <button class="primary-button" type="submit" [disabled]="programs.saving()">
+          {{ programs.saving() ? 'Enregistrement…' : 'Enregistrer le programme' }}
+        </button>
+      </div>
+    </form>
+  }
+
+  @if (programs.loading()) {
+    <p class="sport-loading" role="status">Chargement des programmes…</p>
+  } @else if (filteredPrograms().length > 0) {
+    <section class="program-list" aria-label="Liste des programmes">
+      @for (program of filteredPrograms(); track program.id) {
+        <article class="program-card">
+          <div class="program-card-heading">
+            <div>
+              <h2>{{ program.name }}</h2>
+              @if (program.description) {
+                <p>{{ program.description }}</p>
+              }
+            </div>
+            <span class="exercise-count">
+              {{ program.exercises.length }}
+              {{ program.exercises.length === 1 ? 'exercice' : 'exercices' }}
+            </span>
+          </div>
+
+          @if (program.exercises.length > 0) {
+            <ol class="program-card-exercises">
+              @for (exercise of program.exercises; track exercise.id) {
+                <li>
+                  <strong>{{ exerciseName(exercise.exerciseId) }}</strong>
+                  <span>
+                    @if (exercise.targetSets) {
+                      {{ exercise.targetSets }} série(s)
+                    }
+                    @if (exercise.targetReps) {
+                      · {{ exercise.targetReps }} répétitions
+                    }
+                    @if (exercise.targetWeightKg !== null) {
+                      · {{ exercise.targetWeightKg }} kg
+                    }
+                    @if (exercise.targetDurationSeconds !== null) {
+                      · {{ exercise.targetDurationSeconds }} s
+                    }
+                    @if (exercise.restSeconds !== null) {
+                      · repos {{ exercise.restSeconds }} s
+                    }
+                  </span>
+                  @if (exercise.notes) {
+                    <small>{{ exercise.notes }}</small>
+                  }
+                </li>
+              }
+            </ol>
+          } @else {
+            <p class="form-hint">Aucun exercice n’a encore été ajouté.</p>
+          }
+
+          <div class="program-actions">
+            <button
+              type="button"
+              [attr.aria-label]="'Modifier ' + program.name"
+              (click)="editProgram(program)"
+            >
+              Modifier
+            </button>
+            <button
+              type="button"
+              [attr.aria-label]="'Dupliquer ' + program.name"
+              (click)="duplicateProgram(program)"
+            >
+              Dupliquer
+            </button>
+            @if (program.isArchived) {
+              <button
+                type="button"
+                [attr.aria-label]="'Restaurer ' + program.name"
+                (click)="setArchived(program, false)"
+              >
+                Restaurer
+              </button>
+            } @else {
+              <button
+                type="button"
+                [attr.aria-label]="'Archiver ' + program.name"
+                (click)="setArchived(program, true)"
+              >
+                Archiver
+              </button>
+            }
+          </div>
+        </article>
+      }
+    </section>
+  } @else if (!programs.error()) {
+    <section class="sport-empty program-empty">
+      <span aria-hidden="true">✦</span>
+      <h2>{{ showArchived() ? 'Aucun programme archivé' : 'Composez votre premier programme' }}</h2>
+      <p>
+        {{
+          showArchived()
+            ? 'Les programmes archivés apparaîtront ici.'
+            : 'Créez un programme à partir des exercices de votre catalogue.'
+        }}
+      </p>
+    </section>
+  }
+</div>

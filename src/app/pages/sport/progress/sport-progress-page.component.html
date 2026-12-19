@@ -1,0 +1,149 @@
+<div class="page-content sport-page progress-page">
+  <header class="page-heading">
+    <a class="back-link" routerLink="/sport">← Espace sport</a>
+    <p class="eyebrow">VOS REPÈRES</p>
+    <h1>Progression</h1>
+    <p>Suivez vos performances sans les réduire à un seul chiffre.</p>
+  </header>
+
+  @if (sessions.historyError()) {
+    <p class="sport-error" role="alert">{{ sessions.historyError() }}</p>
+  }
+  @if (exercises.error()) {
+    <p class="sport-error" role="alert">{{ exercises.error() }}</p>
+  }
+
+  @if (exercises.loading()) {
+    <p class="sport-loading" role="status">Chargement des exercices…</p>
+  } @else if (exercises.exercises().length === 0) {
+    <section class="progress-empty">
+      <h2>Aucun exercice disponible</h2>
+      <p>Ajoutez un exercice et enregistrez une séance pour consulter sa progression.</p>
+      <a routerLink="/sport/exercices">Gérer les exercices</a>
+    </section>
+  } @else {
+    <section class="progress-filters" aria-label="Choisir un exercice et une période">
+      <label>
+        <span>Exercice</span>
+        <select [ngModel]="selectedExerciseId()" (ngModelChange)="selectExercise($event)">
+          @for (exercise of exercises.exercises(); track exercise.id) {
+            <option [value]="exercise.id">
+              {{ exercise.name }}{{ exercise.isArchived ? ' · archivé' : '' }}
+            </option>
+          }
+        </select>
+      </label>
+      <label>
+        <span>Période</span>
+        <select [ngModel]="period()" (ngModelChange)="selectPeriod($event)">
+          <option value="month">1 mois</option>
+          <option value="quarter">3 mois</option>
+          <option value="half-year">6 mois</option>
+          <option value="year">1 an</option>
+          <option value="all">Tout l’historique</option>
+        </select>
+      </label>
+    </section>
+
+    @if (sessions.historyLoading()) {
+      <p class="sport-loading" role="status">Calcul de votre progression…</p>
+    } @else if (sessions.historyError()) {
+      <section class="progress-empty">
+        <h2>Progression indisponible</h2>
+        <p>Vos données seront affichées lorsque la connexion sera rétablie.</p>
+      </section>
+    } @else if (points().length === 0) {
+      <section class="progress-empty">
+        <h2>Pas encore de données pour cet exercice</h2>
+        <p>Les séries validées de vos séances terminées seront affichées ici.</p>
+      </section>
+    } @else {
+      <section class="progress-metrics" aria-label="Repères de progression">
+        <article>
+          <span>Dernière performance</span>
+          <strong>{{ formatLatest(latestPoint()) }}</strong>
+          <small>{{ latestSessionDate() | date: 'd MMMM y' }}</small>
+        </article>
+        @if (measurementType() === 'weight_reps') {
+          <article>
+            <span>Repère antérieur comparable</span>
+            <strong>{{ formatBestComparable() }}</strong>
+            <small>Même nombre de répétitions que la dernière performance</small>
+          </article>
+        }
+        <article>
+          <span>Fréquence sur la période</span>
+          <strong>{{ frequencyLabel() }}</strong>
+          <small>{{ totalSets() }} séries de travail validées</small>
+        </article>
+        <article>
+          <span>Cette semaine</span>
+          <strong>{{ weeklyLabel() }}</strong>
+          <small>{{ weekPoints().length }} séance(s) avec cet exercice</small>
+        </article>
+      </section>
+
+      <section class="progress-chart" aria-labelledby="progress-chart-title">
+        <div>
+          <p class="section-kicker">ÉVOLUTION</p>
+          <h2 id="progress-chart-title">{{ metricLabel(measurementType()) }}</h2>
+        </div>
+        <svg
+          viewBox="0 0 320 170"
+          role="img"
+          [attr.aria-label]="metricLabel(measurementType()) + ' au fil des séances'"
+        >
+          <line class="chart-axis" x1="20" y1="140" x2="300" y2="140"></line>
+          @if (chartPoints().length > 1) {
+            <polyline class="chart-line" [attr.points]="chartPath()"></polyline>
+          }
+          @for (point of chartPoints(); track point.label + $index) {
+            <circle class="chart-point" [attr.cx]="point.x" [attr.cy]="point.y" r="5">
+              <title>{{ pointTitle(point) }}</title>
+            </circle>
+          }
+        </svg>
+        <div class="chart-labels" aria-hidden="true">
+          <span>{{ sessionDate(chartPoints()[0].label) | date: 'd MMM y' }}</span>
+          @if (chartPoints().length > 1) {
+            <span>
+              {{ sessionDate(chartPoints()[chartPoints().length - 1].label) | date: 'd MMM y' }}
+            </span>
+          }
+        </div>
+        <p class="chart-disclaimer">
+          Le graphique décrit uniquement les séries de travail validées. Il ne prédit pas vos
+          performances futures.
+        </p>
+      </section>
+
+      @if (measurementType() === 'bodyweight_reps') {
+        <p class="progress-note">
+          Le poids du corps n’est pas ajouté au calcul du volume : seules les répétitions validées
+          sont comparées.
+        </p>
+      } @else if (measurementType() === 'weight_reps') {
+        <p class="progress-note">
+          Le volume correspond à charge × répétitions. Pour les exercices unilatéraux, les
+          répétitions sont comptées telles qu’elles ont été saisies, sans doublement automatique.
+        </p>
+      } @else if (measurementType() === 'assistance_reps') {
+        <p class="progress-note">
+          Les répétitions sont suivies séparément. Une variation de l’assistance n’est pas
+          automatiquement interprétée comme une progression.
+        </p>
+      }
+
+      <section class="progress-history" aria-labelledby="progress-history-title">
+        <h2 id="progress-history-title">Séances prises en compte</h2>
+        @for (point of points(); track point.sessionId) {
+          <a class="progress-row" [routerLink]="['/sport/session', point.sessionId]">
+            <span>{{ sessionDate(point.sessionDate) | date: 'd MMMM y' }}</span>
+            <strong>{{ metricValueLabel(point) }}</strong>
+            <span>{{ point.workSets.length }} séries</span>
+          </a>
+        }
+      </section>
+    }
+  }
+</div>

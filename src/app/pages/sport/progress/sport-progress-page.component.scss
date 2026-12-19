@@ -1,0 +1,184 @@
+.progress-filters,
+.progress-metrics article,
+.progress-chart,
+.progress-empty,
+.progress-row {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 15px;
+}
+
+.progress-filters {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 20px;
+  padding: 16px;
+}
+
+.progress-filters label {
+  display: grid;
+  gap: 6px;
+}
+
+.progress-filters label span {
+  color: var(--ink-soft);
+  font-size: 10px;
+}
+
+.progress-filters select {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--ink);
+  font: inherit;
+  min-height: 42px;
+  padding: 8px;
+}
+
+.progress-metrics {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 14px;
+}
+
+.progress-metrics article {
+  display: grid;
+  gap: 6px;
+  padding: 14px;
+}
+
+.progress-metrics article span,
+.progress-metrics article small {
+  color: var(--ink-soft);
+  font-size: 10px;
+}
+
+.progress-metrics article strong {
+  color: var(--ink);
+  font-size: 15px;
+}
+
+.progress-chart {
+  margin-top: 14px;
+  padding: 18px;
+}
+
+.progress-chart h2,
+.progress-history h2,
+.progress-empty h2 {
+  color: var(--ink);
+  font-size: 16px;
+  margin: 0;
+}
+
+.progress-chart svg {
+  display: block;
+  height: auto;
+  margin-top: 14px;
+  overflow: visible;
+  width: 100%;
+}
+
+.chart-axis {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.chart-line {
+  fill: none;
+  stroke: var(--coral);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 3;
+}
+
+.chart-point {
+  fill: var(--sage);
+  stroke: var(--paper);
+  stroke-width: 2;
+}
+
+.chart-labels {
+  color: var(--ink-soft);
+  display: flex;
+  font-size: 10px;
+  justify-content: space-between;
+}
+
+.chart-disclaimer,
+.progress-note {
+  color: var(--ink-soft);
+  font-size: 11px;
+  line-height: 1.5;
+  margin: 12px 0 0;
+}
+
+.progress-note {
+  background: var(--sage-soft);
+  border-radius: 10px;
+  padding: 12px;
+}
+
+.progress-history {
+  display: grid;
+  gap: 8px;
+  margin: 22px 0 30px;
+}
+
+.progress-history h2 {
+  margin-bottom: 4px;
+}
+
+.progress-row {
+  align-items: center;
+  color: var(--ink-soft);
+  display: grid;
+  font-size: 11px;
+  gap: 10px;
+  grid-template-columns: 1fr 1fr auto;
+  padding: 12px 14px;
+  text-decoration: none;
+}
+
+.progress-row strong {
+  color: var(--ink);
+  text-align: right;
+}
+
+.progress-empty {
+  margin-top: 16px;
+  padding: 28px 20px;
+  text-align: center;
+}
+
+.progress-empty p {
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+.progress-empty a {
+  color: var(--coral);
+  font-size: 12px;
+}
+
+@media (max-width: 560px) {
+  .progress-filters,
+  .progress-metrics {
+    grid-template-columns: 1fr;
+  }
+
+  .progress-row {
+    grid-template-columns: 1fr auto;
+  }
+
+  .progress-row span:last-child {
+    grid-column: 1;
+  }
+
+  .progress-row strong {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+}

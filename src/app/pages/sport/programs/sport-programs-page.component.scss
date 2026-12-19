@@ -1,0 +1,381 @@
+.programs-page .page-heading {
+  margin-bottom: 20px;
+}
+
+.back-link {
+  color: var(--ink-soft);
+  display: inline-block;
+  font-size: 10px;
+  margin-bottom: 15px;
+  text-decoration: none;
+}
+
+.program-notice {
+  background: var(--sage-soft);
+  border-radius: 10px;
+  color: #52754f;
+  font-size: 10px;
+  margin: 12px 0;
+  padding: 10px 12px;
+}
+
+.program-toolbar,
+.program-card-heading,
+.form-heading,
+.exercise-form-heading,
+.program-exercise-heading,
+.form-actions {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+}
+
+.program-toolbar {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+}
+
+.archived-filter {
+  align-items: center;
+  color: var(--ink-soft);
+  display: flex;
+  font-size: 10px;
+  gap: 8px;
+}
+
+.archived-filter input {
+  accent-color: var(--sage);
+  margin: 0;
+}
+
+.program-form,
+.program-card {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+
+.program-form {
+  margin-bottom: 18px;
+  padding: 18px;
+}
+
+.program-form-grid,
+.target-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.program-form label,
+.program-exercise label {
+  color: var(--ink-soft);
+  display: grid;
+  font-size: 9px;
+  gap: 6px;
+}
+
+.program-form input,
+.program-form select,
+.program-form textarea {
+  background: #fbfaf7;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--ink);
+  font: inherit;
+  font-size: 10px;
+  min-height: 36px;
+  padding: 8px 10px;
+  width: 100%;
+}
+
+.program-form input:focus,
+.program-form select:focus,
+.program-form textarea:focus {
+  border-color: #9ab39a;
+  outline: 2px solid #dce8d9;
+}
+
+.program-form textarea {
+  min-height: 58px;
+  resize: vertical;
+}
+
+.program-form-grid label > span {
+  color: var(--coral);
+}
+
+.form-heading {
+  margin-bottom: 16px;
+}
+
+.form-heading h2,
+.exercise-form-heading h3 {
+  color: var(--ink);
+  font-family: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  font-size: 18px;
+  font-weight: 400;
+  margin: 5px 0 0;
+}
+
+.section-kicker {
+  color: var(--coral);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  margin: 0;
+}
+
+.exercise-form-heading {
+  border-top: 1px solid var(--line);
+  margin-top: 18px;
+  padding-top: 16px;
+}
+
+.add-exercise {
+  align-items: end;
+  display: flex;
+  gap: 8px;
+}
+
+.add-exercise label {
+  min-width: 180px;
+}
+
+.primary-button,
+.secondary-button,
+.text-button,
+.program-actions button,
+.exercise-order-actions button {
+  border: 0;
+  border-radius: 9px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 10px;
+  min-height: 34px;
+  padding: 0 11px;
+}
+
+.primary-button {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.secondary-button,
+.program-actions button,
+.exercise-order-actions button {
+  background: var(--cream);
+  color: var(--ink-soft);
+}
+
+.primary-button:disabled,
+.secondary-button:disabled,
+.exercise-order-actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.text-button {
+  background: transparent;
+  color: var(--ink-soft);
+}
+
+.program-exercise-list,
+.program-list {
+  display: grid;
+  gap: 10px;
+}
+
+.program-exercise {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  margin: 12px 0 0;
+  min-width: 0;
+  padding: 12px;
+}
+
+.program-exercise legend {
+  color: var(--coral);
+  font-size: 9px;
+  font-weight: 700;
+  padding: 0 5px;
+}
+
+.program-exercise-heading {
+  align-items: end;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.program-exercise-heading > label {
+  flex: 1;
+}
+
+.exercise-order-actions {
+  display: flex;
+  gap: 5px;
+}
+
+.exercise-order-actions button {
+  min-width: 34px;
+  padding: 0 8px;
+}
+
+.exercise-order-actions .remove-exercise {
+  color: #9c4636;
+}
+
+.target-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.wide-field {
+  grid-column: 1 / -1;
+}
+
+.form-hint {
+  color: var(--ink-soft);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.form-hint a {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
+.visually-hidden {
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
+.form-actions {
+  border-top: 1px solid var(--line);
+  gap: 10px;
+  justify-content: flex-end;
+  margin-top: 18px;
+  padding-top: 14px;
+}
+
+.program-card {
+  padding: 16px;
+}
+
+.program-card-heading {
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.program-card-heading h2 {
+  color: var(--ink);
+  font-size: 15px;
+  margin: 0;
+}
+
+.program-card-heading p {
+  color: var(--ink-soft);
+  font-size: 10px;
+  margin: 6px 0 0;
+}
+
+.exercise-count {
+  background: #f3f2ec;
+  border-radius: 14px;
+  color: var(--ink-soft);
+  flex: 0 0 auto;
+  font-size: 8px;
+  padding: 6px 9px;
+}
+
+.program-card-exercises {
+  border-top: 1px solid var(--line);
+  color: var(--ink-soft);
+  display: grid;
+  font-size: 10px;
+  gap: 10px;
+  list-style-position: inside;
+  margin: 14px 0 0;
+  padding: 12px 0 0;
+}
+
+.program-card-exercises li > strong {
+  color: var(--ink);
+  margin-right: 6px;
+}
+
+.program-card-exercises li > span,
+.program-card-exercises li > small {
+  display: block;
+  line-height: 1.5;
+  margin: 4px 0 0 18px;
+}
+
+.program-actions {
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 14px;
+  padding-top: 12px;
+}
+
+.program-empty {
+  margin-top: 12px;
+}
+
+@media (max-width: 600px) {
+  .program-toolbar,
+  .exercise-form-heading,
+  .program-exercise-heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .program-toolbar {
+    align-items: flex-start;
+  }
+
+  .program-form-grid,
+  .target-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .program-form-grid label:nth-child(2),
+  .wide-field {
+    grid-column: 1 / -1;
+  }
+
+  .add-exercise {
+    width: 100%;
+  }
+
+  .add-exercise label {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .exercise-order-actions {
+    justify-content: flex-end;
+  }
+}
+
+@media (max-width: 380px) {
+  .program-form-grid,
+  .target-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .program-form-grid label:nth-child(2),
+  .wide-field {
+    grid-column: auto;
+  }
+}

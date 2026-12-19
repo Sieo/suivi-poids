@@ -1,5 +1,11 @@
 import { Injectable } from '@angular/core';
 import { MealPeriod, MealStatus, OnboardingProfile, WorkbookData } from '../models';
+import type {
+  SportActivityType,
+  SportMeasurementType,
+  SportSession,
+  SportSetType,
+} from '../models';
 
 type ExportCell = string | number | boolean | null;
 type ExportSheet = { sheet: string; data: ExportCell[][] };
@@ -44,6 +50,119 @@ const mealPeriodLabel = (period: MealPeriod): string => {
   }
 };
 
+const activityLabel = (activity: SportActivityType): string => {
+  const labels: Record<SportActivityType, string> = {
+    strength: 'Musculation',
+    walking: 'Marche',
+    hiking: 'Randonnée',
+    cycling: 'Vélo',
+    running: 'Course à pied',
+    yoga: 'Yoga',
+    climbing: 'Escalade',
+    swimming: 'Natation',
+    other: 'Autre activité',
+  };
+  return labels[activity];
+};
+
+const measurementLabel = (measurement: SportMeasurementType): string => {
+  const labels: Record<SportMeasurementType, string> = {
+    weight_reps: 'Charge et répétitions',
+    bodyweight_reps: 'Poids du corps et répétitions',
+    duration: 'Durée',
+    distance_duration: 'Distance et durée',
+    assistance_reps: 'Assistance et répétitions',
+    other: 'Autre',
+  };
+  return labels[measurement];
+};
+
+const setTypeLabel = (setType: SportSetType): string => {
+  const labels: Record<SportSetType, string> = {
+    warmup: 'Échauffement',
+    work: 'Travail',
+    other: 'Autre',
+  };
+  return labels[setType];
+};
+
+const sportWorkbookSheets = (sessions: SportSession[]): ExportSheet[] => [
+  {
+    sheet: 'Séances sportives',
+    data: [
+      [
+        'ID séance',
+        'Date',
+        'Activité',
+        'Programme',
+        'Durée (min)',
+        'Distance (km)',
+        'Ressenti',
+        'Commentaire',
+      ],
+      ...sessions.map((session) => [
+        session.id,
+        session.sessionDate,
+        activityLabel(session.activityType),
+        session.programNameSnapshot ?? '',
+        session.durationSeconds === null ? null : session.durationSeconds / 60,
+        session.distanceMeters === null ? null : session.distanceMeters / 1000,
+        session.feeling ?? '',
+        session.notes ?? '',
+      ]),
+    ],
+  },
+  {
+    sheet: 'Performances sportives',
+    data: [
+      [
+        'ID séance',
+        'ID exercice réalisé',
+        'Date',
+        'Exercice',
+        'Type de mesure',
+        'Série',
+        'Type de série',
+        'Charge (kg)',
+        'Répétitions',
+        'Durée (s)',
+        'Assistance (kg)',
+        'RIR',
+        'RPE',
+        'Commentaire',
+      ],
+      ...sessions.flatMap((session) =>
+        session.exercises.flatMap((exercise) =>
+          exercise.sets
+            .filter((set) => set.isCompleted)
+            .map((set) => [
+              session.id,
+              exercise.id,
+              session.sessionDate,
+              exercise.exerciseNameSnapshot,
+              measurementLabel(exercise.measurementTypeSnapshot),
+              set.setNumber,
+              setTypeLabel(set.setType),
+              set.weightKg,
+              set.repetitions,
+              set.durationSeconds,
+              set.assistanceKg,
+              set.rir,
+              set.rpe,
+              [
+                exercise.notes ? `Exercice : ${exercise.notes}` : '',
+                exercise.discomfortNotes ? `Inconfort : ${exercise.discomfortNotes}` : '',
+                set.notes ? `Série : ${set.notes}` : '',
+              ]
+                .filter(Boolean)
+                .join('\n'),
+            ]),
+        ),
+      ),
+    ],
+  },
+];
+
 const readingTitle = (data: WorkbookData): string => {
   if (/semaine\s+du\s+/iu.test(data.week.title)) {
     return data.week.title;
@@ -71,7 +190,10 @@ const readingTitle = (data: WorkbookData): string => {
   return `Suivi alimentaire – semaine du ${startDate} au ${endDate}`;
 };
 
-export const buildWorkbookSheets = (data: WorkbookData): ExportSheet[] => {
+export const buildWorkbookSheets = (
+  data: WorkbookData,
+  sportSessions: SportSession[] = [],
+): ExportSheet[] => {
   const mealPlans = [...data.mealPlans].sort((a, b) => a.plannedOn.localeCompare(b.plannedOn));
   const recipes = [...(data.recipes ?? [])].sort((a, b) =>
     `${a.plannedOn ?? ''}-${a.mealPeriod ?? ''}`.localeCompare(
@@ -83,7 +205,7 @@ export const buildWorkbookSheets = (data: WorkbookData): ExportSheet[] => {
   const logsByDate = new Map(dailyLogs.map((log) => [log.loggedOn, log]));
   const dates = [...new Set([...plansByDate.keys(), ...logsByDate.keys()])].sort();
 
-  return [
+  const sheets: ExportSheet[] = [
     {
       sheet: 'Planning semaine',
       data: [
@@ -202,6 +324,11 @@ export const buildWorkbookSheets = (data: WorkbookData): ExportSheet[] => {
       ],
     },
   ];
+
+  if (sportSessions.length > 0) {
+    sheets.push(...sportWorkbookSheets(sportSessions));
+  }
+  return sheets;
 };
 
 export const buildTemplateWorkbookSheets = (
@@ -291,8 +418,11 @@ export const buildTemplateWorkbookSheets = (
 
 @Injectable({ providedIn: 'root' })
 export class XlsxExportService {
-  async download(data: WorkbookData): Promise<void> {
-    await this.downloadSheets(buildWorkbookSheets(data), `tempo-${data.week.startsOn}.xlsx`);
+  async download(data: WorkbookData, sportSessions: SportSession[] = []): Promise<void> {
+    await this.downloadSheets(
+      buildWorkbookSheets(data, sportSessions),
+      `tempo-${data.week.startsOn}.xlsx`,
+    );
   }
 
   async downloadTemplate(profile?: TemplateProfile): Promise<void> {

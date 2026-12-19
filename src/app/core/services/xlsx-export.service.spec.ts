@@ -1,6 +1,74 @@
 import { createDemoWorkbookData } from '../data/demo-workbook-data';
+import type { SportSession } from '../models/sport-session.model';
 import { parseWorkbookSheets } from './xlsx-import.service';
 import { buildTemplateWorkbookSheets, buildWorkbookSheets } from './xlsx-export.service';
+
+const sportSession: SportSession = {
+  id: 'sport-session-1',
+  userId: 'user-1',
+  programId: 'program-1',
+  programNameSnapshot: 'Bas du corps',
+  activityType: 'strength',
+  status: 'completed',
+  sessionDate: '2026-12-18',
+  startedAt: '2026-12-18T10:00:00.000Z',
+  endedAt: '2026-12-18T11:00:00.000Z',
+  durationSeconds: 3600,
+  distanceMeters: null,
+  elevationGainMeters: null,
+  stepsCount: null,
+  difficulty: 4,
+  averageHeartRateBpm: 120,
+  feeling: 'Bonne énergie',
+  fatigueLevel: 2,
+  notes: 'Bonne séance',
+  exercises: [
+    {
+      id: 'session-exercise-1',
+      sessionId: 'sport-session-1',
+      exerciseId: 'exercise-1',
+      exerciseNameSnapshot: 'Hip thrust',
+      measurementTypeSnapshot: 'weight_reps',
+      position: 0,
+      notes: 'Amplitude contrôlée',
+      discomfortNotes: null,
+      sets: [
+        {
+          id: 'set-1',
+          sessionExerciseId: 'session-exercise-1',
+          setNumber: 1,
+          setType: 'work',
+          weightKg: 40,
+          repetitions: 10,
+          durationSeconds: null,
+          distanceMeters: null,
+          assistanceKg: null,
+          rir: 2,
+          rpe: 8,
+          isCompleted: true,
+          notes: null,
+        },
+        {
+          id: 'set-2',
+          sessionExerciseId: 'session-exercise-1',
+          setNumber: 2,
+          setType: 'work',
+          weightKg: 42,
+          repetitions: 8,
+          durationSeconds: null,
+          distanceMeters: null,
+          assistanceKg: null,
+          rir: null,
+          rpe: null,
+          isCompleted: false,
+          notes: null,
+        },
+      ],
+    },
+  ],
+  createdAt: '2026-12-18T10:00:00.000Z',
+  updatedAt: '2026-12-18T11:00:00.000Z',
+};
 
 describe('buildWorkbookSheets', () => {
   it('exports the six importable sheets and preserves the tracked fields', () => {
@@ -124,6 +192,88 @@ describe('buildWorkbookSheets', () => {
     expect(() =>
       parseWorkbookSheets(sheets as Parameters<typeof parseWorkbookSheets>[0], 'tempo-export.xlsx'),
     ).not.toThrow();
+  });
+
+  it('appends optional sport sheets without changing the existing food sheets', () => {
+    const foodSheets = buildWorkbookSheets(createDemoWorkbookData());
+    const sheets = buildWorkbookSheets(createDemoWorkbookData(), [sportSession]);
+
+    expect(sheets.slice(0, 6)).toEqual(foodSheets);
+    expect(sheets.slice(6).map((sheet) => sheet.sheet)).toEqual([
+      'Séances sportives',
+      'Performances sportives',
+    ]);
+    expect(sheets[6].data[1]).toEqual([
+      'sport-session-1',
+      '2026-12-18',
+      'Musculation',
+      'Bas du corps',
+      60,
+      null,
+      'Bonne énergie',
+      'Bonne séance',
+    ]);
+    expect(sheets[7].data[1]).toEqual([
+      'sport-session-1',
+      'session-exercise-1',
+      '2026-12-18',
+      'Hip thrust',
+      'Charge et répétitions',
+      1,
+      'Travail',
+      40,
+      10,
+      null,
+      null,
+      2,
+      8,
+      'Exercice : Amplitude contrôlée',
+    ]);
+    expect(sheets[7].data).toHaveLength(2);
+
+    const foodImport = parseWorkbookSheets(
+      foodSheets as Parameters<typeof parseWorkbookSheets>[0],
+      'tempo-export.xlsx',
+      '2026-12-19T00:00:00.000Z',
+    );
+    const imported = parseWorkbookSheets(
+      sheets as Parameters<typeof parseWorkbookSheets>[0],
+      'tempo-export.xlsx',
+      '2026-12-19T00:00:00.000Z',
+    );
+    expect(imported).toEqual(foodImport);
+  });
+
+  it('keeps distinct ids for same-day sessions and repeated exercise occurrences', () => {
+    const repeatedExercise = {
+      ...sportSession.exercises[0],
+      id: 'session-exercise-2',
+      sessionId: 'sport-session-2',
+      sets: sportSession.exercises[0].sets.map((set) => ({
+        ...set,
+        id: `repeat-${set.id}`,
+        sessionExerciseId: 'session-exercise-2',
+      })),
+    };
+    const secondSession: SportSession = {
+      ...sportSession,
+      id: 'sport-session-2',
+      durationSeconds: 90,
+      distanceMeters: 1500,
+      exercises: [...sportSession.exercises, repeatedExercise],
+    };
+    const sheets = buildWorkbookSheets(createDemoWorkbookData(), [sportSession, secondSession]);
+
+    expect(sheets[6].data.slice(1).map((row) => row.slice(0, 2))).toEqual([
+      ['sport-session-1', '2026-12-18'],
+      ['sport-session-2', '2026-12-18'],
+    ]);
+    expect(sheets[6].data[2].slice(4, 6)).toEqual([1.5, 1.5]);
+    expect(sheets[7].data.slice(1).map((row) => row.slice(0, 3))).toEqual([
+      ['sport-session-1', 'session-exercise-1', '2026-12-18'],
+      ['sport-session-2', 'session-exercise-1', '2026-12-18'],
+      ['sport-session-2', 'session-exercise-2', '2026-12-18'],
+    ]);
   });
 });
 

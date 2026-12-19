@@ -39,6 +39,9 @@ testem.log
 /typings
 __screenshots__/
 
+# Local project notes
+/local-work/
+
 # System files
 .DS_Store
 Thumbs.db

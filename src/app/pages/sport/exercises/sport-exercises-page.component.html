@@ -1,0 +1,253 @@
+<div class="page-content sport-page exercise-page">
+  <header class="page-heading">
+    <a class="back-link" routerLink="/sport">← Espace sport</a>
+    <p class="eyebrow">VOTRE RÉFÉRENTIEL</p>
+    <h1>Exercices</h1>
+    <p>Les exercices de départ sont modifiables; ajoutez les vôtres quand vous le souhaitez.</p>
+  </header>
+
+  @if (exercises.error()) {
+    <p class="sport-error" role="alert">{{ exercises.error() }}</p>
+  }
+  @if (notice()) {
+    <p class="exercise-notice" role="status">{{ notice() }}</p>
+  }
+
+  <section class="exercise-toolbar" aria-label="Rechercher et filtrer les exercices">
+    <label class="exercise-search">
+      <span>Rechercher</span>
+      <input
+        type="search"
+        name="search"
+        placeholder="Nom, description ou note"
+        [ngModel]="searchTerm()"
+        (ngModelChange)="searchTerm.set($event)"
+      />
+    </label>
+    <label>
+      <span>Groupe musculaire</span>
+      <select
+        name="muscleFilter"
+        [ngModel]="selectedMuscleGroup()"
+        (ngModelChange)="selectedMuscleGroup.set($event)"
+      >
+        <option value="all">Tous les groupes</option>
+        @for (group of muscleGroups; track group.value) {
+          <option [value]="group.value">{{ group.label }}</option>
+        }
+      </select>
+    </label>
+    <label>
+      <span>Équipement</span>
+      <select
+        name="equipmentFilter"
+        [ngModel]="selectedEquipment()"
+        (ngModelChange)="selectedEquipment.set($event)"
+      >
+        <option value="all">Tous les équipements</option>
+        @for (equipment of equipmentTypes; track equipment.value) {
+          <option [value]="equipment.value">{{ equipment.label }}</option>
+        }
+      </select>
+    </label>
+    <label class="archived-filter">
+      <input
+        type="checkbox"
+        name="showArchived"
+        [ngModel]="showArchived()"
+        (ngModelChange)="showArchived.set($event)"
+      />
+      <span>Afficher les exercices archivés</span>
+    </label>
+  </section>
+
+  <div class="exercise-list-heading">
+    <p class="section-kicker">{{ showArchived() ? 'ARCHIVÉS' : 'EXERCICES DISPONIBLES' }}</p>
+    <button class="primary-button" type="button" (click)="startNewExercise()">
+      Ajouter un exercice
+    </button>
+  </div>
+
+  @if (formOpen()) {
+    <form class="exercise-form" (ngSubmit)="saveExercise()">
+      <div class="form-heading">
+        <div>
+          <p class="section-kicker">
+            {{ editingExerciseId() ? 'MODIFICATION' : 'NOUVEL EXERCICE' }}
+          </p>
+          <h2>{{ editingExerciseId() ? 'Modifier l’exercice' : 'Ajouter un exercice' }}</h2>
+        </div>
+        <button class="text-button" type="button" (click)="cancelEdit()">Fermer</button>
+      </div>
+
+      <div class="exercise-form-grid">
+        <label>
+          Nom <span aria-hidden="true">*</span>
+          <input
+            name="name"
+            type="text"
+            maxlength="100"
+            required
+            [ngModel]="draft().name"
+            (ngModelChange)="updateName($event)"
+          />
+        </label>
+        <label>
+          Groupe musculaire principal
+          <select
+            name="primaryMuscleGroup"
+            [ngModel]="draft().primaryMuscleGroup"
+            (ngModelChange)="updatePrimaryMuscleGroup($event)"
+          >
+            @for (group of muscleGroups; track group.value) {
+              <option [value]="group.value">{{ group.label }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          Équipement
+          <select
+            name="equipmentType"
+            [ngModel]="draft().equipmentType"
+            (ngModelChange)="updateEquipmentType($event)"
+          >
+            @for (equipment of equipmentTypes; track equipment.value) {
+              <option [value]="equipment.value">{{ equipment.label }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          Type de mesure
+          <select
+            name="measurementType"
+            [ngModel]="draft().measurementType"
+            (ngModelChange)="updateMeasurementType($event)"
+          >
+            @for (measurement of measurementTypes; track measurement.value) {
+              <option [value]="measurement.value">{{ measurement.label }}</option>
+            }
+          </select>
+        </label>
+        <label class="wide-field">
+          Groupes musculaires secondaires
+          <select
+            name="secondaryMuscleGroups"
+            multiple
+            size="4"
+            [ngModel]="draft().secondaryMuscleGroups"
+            (ngModelChange)="updateSecondaryMuscleGroups($event)"
+          >
+            @for (group of muscleGroups; track group.value) {
+              <option [value]="group.value">{{ group.label }}</option>
+            }
+          </select>
+          <small>Sur ordinateur, maintenez Ctrl ou Cmd pour sélectionner plusieurs groupes.</small>
+        </label>
+        <label class="wide-field">
+          Description
+          <textarea
+            name="description"
+            rows="2"
+            [ngModel]="draft().description ?? ''"
+            (ngModelChange)="updateDescription($event)"
+          ></textarea>
+        </label>
+        <label>
+          Image (URL facultative)
+          <input
+            name="imageUrl"
+            type="url"
+            [ngModel]="draft().imageUrl ?? ''"
+            (ngModelChange)="updateImageUrl($event)"
+          />
+        </label>
+        <label>
+          Notes personnelles
+          <input
+            name="notes"
+            type="text"
+            [ngModel]="draft().notes ?? ''"
+            (ngModelChange)="updateNotes($event)"
+          />
+        </label>
+      </div>
+
+      @if (formError()) {
+        <p class="sport-error" role="alert">{{ formError() }}</p>
+      }
+
+      <div class="form-actions">
+        <button class="text-button" type="button" (click)="cancelEdit()">Annuler</button>
+        <button class="primary-button" type="submit" [disabled]="exercises.saving()">
+          {{ exercises.saving() ? 'Enregistrement…' : 'Enregistrer' }}
+        </button>
+      </div>
+    </form>
+  }
+
+  @if (exercises.loading()) {
+    <p class="sport-loading" role="status">Chargement des exercices…</p>
+  } @else if (filteredExercises().length > 0) {
+    <section class="exercise-list" aria-label="Liste des exercices">
+      @for (exercise of filteredExercises(); track exercise.id) {
+        <article class="exercise-card">
+          @if (!unavailableImageIds().has(exercise.id)) {
+            <img
+              class="exercise-card-image"
+              [src]="exerciseImageUrl(exercise)"
+              [alt]="'Illustration de ' + exercise.name"
+              loading="lazy"
+              (error)="imageLoadFailed(exercise)"
+            />
+          }
+          <div class="exercise-card-content">
+            <h2>{{ exercise.name }}</h2>
+            <div class="exercise-tags">
+              <span>{{ muscleGroupLabel(exercise.primaryMuscleGroup) }}</span>
+              <span>{{ equipmentLabel(exercise.equipmentType) }}</span>
+              <span>{{ measurementLabel(exercise.measurementType) }}</span>
+              @if (exercise.isArchived) {
+                <span class="archived-tag">Archivé</span>
+              }
+            </div>
+            @if (exercise.description) {
+              <p>{{ exercise.description }}</p>
+            }
+          </div>
+          <div class="exercise-actions">
+            <button
+              type="button"
+              [attr.aria-label]="'Modifier ' + exercise.name"
+              (click)="editExercise(exercise)"
+            >
+              Modifier
+            </button>
+            @if (exercise.isArchived) {
+              <button
+                type="button"
+                [attr.aria-label]="'Restaurer ' + exercise.name"
+                (click)="setArchived(exercise, false)"
+              >
+                Restaurer
+              </button>
+            } @else {
+              <button
+                type="button"
+                [attr.aria-label]="'Archiver ' + exercise.name"
+                (click)="setArchived(exercise, true)"
+              >
+                Archiver
+              </button>
+            }
+          </div>
+        </article>
+      }
+    </section>
+  } @else if (!exercises.error()) {
+    <section class="sport-empty exercise-empty">
+      <span aria-hidden="true">✦</span>
+      <h2>Aucun exercice trouvé</h2>
+      <p>Modifiez les filtres ou ajoutez un exercice à votre référentiel.</p>
+    </section>
+  }
+</div>

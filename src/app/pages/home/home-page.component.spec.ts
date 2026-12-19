@@ -7,14 +7,17 @@ import { LOCALE_ID } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { createDemoWorkbookData } from '../../core/data/demo-workbook-data';
 import { AuthService } from '../../core/services/auth.service';
+import { SportDataService } from '../../core/services/sport-data.service';
 import { WorkbookDataService } from '../../core/services/workbook-data.service';
 import { WORKBOOK_STORAGE } from '../../core/storage/workbook-storage';
 import { HomePageComponent } from './home-page.component';
 
 describe('HomePageComponent', () => {
   registerLocaleData(localeFr);
+  const loadSportOverview = vi.fn(async () => true);
 
   beforeEach(async () => {
+    loadSportOverview.mockClear();
     await TestBed.configureTestingModule({
       imports: [HomePageComponent],
       providers: [
@@ -31,6 +34,16 @@ describe('HomePageComponent', () => {
           provide: AuthService,
           useValue: {
             user: signal({ email: 'ana@example.com', user_metadata: { full_name: 'Ana Martin' } }),
+          },
+        },
+        {
+          provide: SportDataService,
+          useValue: {
+            loading: signal(false),
+            error: signal(null),
+            weekSessions: signal([{ id: 'sport-session-1' }, { id: 'sport-session-2' }]),
+            weekDurationSeconds: signal(5400),
+            loadOverview: loadSportOverview,
           },
         },
       ],
@@ -55,6 +68,9 @@ describe('HomePageComponent', () => {
     expect(element.querySelector('.meal-card-copy p')?.textContent).toContain('Petit-déjeuner');
     expect(element.querySelectorAll('.water-dots span')).toHaveLength(8);
     expect(element.querySelector('.weight-highlight')).not.toBeNull();
+    expect(element.querySelector('.home-sport-summary')?.textContent).toContain('2 séances');
+    expect(element.querySelector('.home-sport-summary')?.textContent).toContain('1 h 30 min');
+    expect(loadSportOverview).toHaveBeenCalledOnce();
   });
 
   it('marks consumed meals and adds a glass of water when its card is clicked', async () => {

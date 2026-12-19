@@ -1,0 +1,196 @@
+<div class="page-content sport-page history-page">
+  <header class="page-heading">
+    <a class="back-link" routerLink="/sport">← Espace sport</a>
+    <p class="eyebrow">VOTRE PARCOURS</p>
+    <h1>Historique sportif</h1>
+    <p>Retrouvez vos séances terminées et consultez leur détail.</p>
+  </header>
+
+  @if (sessions.historyError()) {
+    <p class="sport-error" role="alert">{{ sessions.historyError() }}</p>
+  }
+  @if (sessions.calendarError()) {
+    <p class="sport-error" role="alert">{{ sessions.calendarError() }}</p>
+  }
+  @if (sessions.error()) {
+    <p class="sport-error" role="alert">{{ sessions.error() }}</p>
+  }
+  @if (sport.error()) {
+    <p class="sport-error" role="alert">{{ sport.error() }}</p>
+  }
+  @if (programs.error()) {
+    <p class="sport-error" role="alert">{{ programs.error() }}</p>
+  }
+
+  @if (sport.loading()) {
+    <p class="sport-loading" role="status">Chargement du résumé hebdomadaire…</p>
+  } @else {
+    <section class="week-statistics" aria-label="Statistiques de cette semaine">
+      <article>
+        <span>Cette semaine</span>
+        <strong>{{ weekSessionCount() }} séance(s)</strong>
+      </article>
+      <article>
+        <span>Temps d’activité</span>
+        <strong>{{ weekDuration() }}</strong>
+      </article>
+    </section>
+  }
+
+  <section class="sport-calendar" aria-labelledby="calendar-title">
+    <div class="calendar-heading">
+      <button type="button" aria-label="Mois précédent" (click)="moveMonth(-1)">←</button>
+      <h2 id="calendar-title">{{ monthLabel() }}</h2>
+      <button type="button" aria-label="Mois suivant" (click)="moveMonth(1)">→</button>
+    </div>
+    <div class="calendar-grid calendar-weekdays" aria-hidden="true">
+      @for (weekday of ['L', 'M', 'M', 'J', 'V', 'S', 'D']; track $index) {
+        <span>{{ weekday }}</span>
+      }
+    </div>
+    <div class="calendar-grid" role="group" aria-label="Jours avec séances terminées">
+      @for (day of calendarDays(); track day.date) {
+        <button
+          type="button"
+          class="calendar-day"
+          [class.outside-month]="!day.inMonth"
+          [class.has-session]="hasSession(day.date)"
+          [class.selected]="isSelected(day.date)"
+          [attr.aria-label]="
+            day.date + (hasSession(day.date) ? ', séance terminée' : ', aucune séance terminée')
+          "
+          [attr.aria-pressed]="isSelected(day.date)"
+          (click)="selectDate(day.date)"
+        >
+          <span>{{ day.day }}</span>
+          @if (hasSession(day.date)) {
+            <span class="session-dot" aria-hidden="true"></span>
+          }
+        </button>
+      }
+    </div>
+    <p class="calendar-legend"><span aria-hidden="true"></span> Séance terminée</p>
+    @if (selectedDate()) {
+      <button class="text-button" type="button" (click)="clearDateFilter()">
+        Effacer le jour sélectionné
+      </button>
+    }
+  </section>
+
+  <section class="history-filters" aria-label="Filtres de l’historique">
+    <label>
+      <span>Période</span>
+      <select [ngModel]="period()" (ngModelChange)="changePeriod($event)">
+        <option value="week">Semaine du planning</option>
+        <option value="month">Dernier mois</option>
+        <option value="quarter">3 derniers mois</option>
+        <option value="year">12 derniers mois</option>
+        <option value="all">Tout l’historique</option>
+      </select>
+    </label>
+    <label>
+      <span>Activité</span>
+      <select
+        [ngModel]="activityType()"
+        (ngModelChange)="activityType.set($event); changeFilters()"
+      >
+        <option value="all">Toutes</option>
+        @for (
+          activity of [
+            ['strength', 'Musculation'],
+            ['walking', 'Marche'],
+            ['hiking', 'Randonnée'],
+            ['cycling', 'Vélo'],
+            ['running', 'Course à pied'],
+            ['yoga', 'Yoga'],
+            ['climbing', 'Escalade'],
+            ['swimming', 'Natation'],
+            ['other', 'Autre activité'],
+          ];
+          track activity[0]
+        ) {
+          <option [value]="activity[0]">{{ activity[1] }}</option>
+        }
+      </select>
+    </label>
+    <label>
+      <span>Programme</span>
+      <select [ngModel]="programId()" (ngModelChange)="programId.set($event); changeFilters()">
+        <option value="all">Tous les programmes</option>
+        @for (program of programs.programs(); track program.id) {
+          <option [value]="program.id">{{ program.name }}</option>
+        }
+      </select>
+    </label>
+  </section>
+
+  <section class="history-export" aria-label="Export sportif">
+    <div>
+      <strong>Exporter les séances sélectionnées</strong>
+      <p>
+        Le classeur alimentaire est conservé; les données sportives sont ajoutées en deux onglets.
+      </p>
+    </div>
+    <button type="button" [disabled]="exporting() || total() === 0" (click)="exportSelection()">
+      {{ exporting() ? 'Préparation…' : 'Télécharger Excel' }}
+    </button>
+  </section>
+  @if (exportError()) {
+    <p class="sport-error" role="alert">{{ exportError() }}</p>
+  }
+  @if (exportNotice()) {
+    <p class="export-notice" role="status">{{ exportNotice() }}</p>
+  }
+
+  @if (sessions.historyLoading()) {
+    <p class="sport-loading" role="status">Chargement de l’historique…</p>
+  } @else if (sessions.historyError()) {
+    <section class="history-empty">
+      <h2>Historique indisponible</h2>
+      <p>Les séances s’afficheront lorsque la connexion sera rétablie.</p>
+    </section>
+  } @else if (items().length === 0) {
+    <section class="history-empty">
+      <h2>Aucune séance pour cette sélection</h2>
+      <p>Les séances terminées apparaîtront ici. Les brouillons et séances annulées sont exclus.</p>
+    </section>
+  } @else {
+    <section class="history-list" aria-label="Séances terminées">
+      @for (item of items(); track item.id) {
+        <article class="history-card">
+          <a class="history-card-main" [routerLink]="['/sport/session', item.id]">
+            <span class="history-date">
+              {{ sessionDate(item.sessionDate) | date: 'EEEE d MMMM y' }}
+            </span>
+            <strong>{{ item.programNameSnapshot || activityLabel(item.activityType) }}</strong>
+            <span>
+              {{ activityLabel(item.activityType) }} · {{ formatDuration(item.durationSeconds) }}
+              @if (item.activityType === 'strength') {
+                · {{ item.exerciseCount }} exercice(s)
+              }
+            </span>
+            @if (item.feeling) {
+              <span class="history-feeling">{{ item.feeling }}</span>
+            }
+          </a>
+          <div class="history-actions">
+            <a class="text-button" [routerLink]="['/sport/session', item.id]">Détail</a>
+            <a class="text-button" [routerLink]="['/sport/session', item.id, 'edit']">Corriger</a>
+            <button class="text-button" type="button" (click)="duplicate(item)">Dupliquer</button>
+            <button class="text-button delete-action" type="button" (click)="delete(item)">
+              Supprimer
+            </button>
+          </div>
+        </article>
+      }
+    </section>
+
+    <nav class="history-pagination" aria-label="Pages de l’historique">
+      <button type="button" [disabled]="offset() === 0" (click)="previousPage()">Précédent</button>
+      <span>Page {{ pageNumber() }} sur {{ pageCount() }} · {{ total() }} séance(s)</span>
+      <button type="button" [disabled]="offset() + 20 >= total()" (click)="nextPage()">
+        Suivant
+      </button>
+    </nav>
+  }
+</div>

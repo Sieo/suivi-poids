@@ -10,4 +10,8 @@ import { AuthService } from '../../../core/services/auth.service';
 })
 export class SidebarComponent {
   protected readonly auth = inject(AuthService);
+
+  protected closeMoreMenu(menu: HTMLDetailsElement): void {
+    menu.open = false;
+  }
 }

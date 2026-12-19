@@ -257,6 +257,81 @@
   overflow-wrap: anywhere;
 }
 
+.home-sport-summary {
+  align-items: center;
+  background: #fff;
+  border: 1px solid #f0ede7;
+  border-radius: 17px;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  margin-top: 16px;
+  padding: 15px;
+}
+
+.home-sport-heading {
+  align-items: center;
+  display: flex;
+  gap: 10px;
+  min-width: 0;
+}
+
+.home-sport-heading > div {
+  display: grid;
+  gap: 4px;
+}
+
+.home-sport-heading small {
+  color: #87918a;
+  font-size: 9px;
+}
+
+.home-sport-heading h2 {
+  color: #263a35;
+  font:
+    600 15px 'Playfair Display',
+    'Times New Roman',
+    serif;
+  margin: 0;
+}
+
+.home-sport-metrics {
+  color: #738078;
+  display: grid;
+  font-size: 10px;
+  gap: 4px;
+  justify-items: end;
+}
+
+.home-sport-metrics strong {
+  color: #263a35;
+  font-size: 12px;
+}
+
+.home-sport-summary > p {
+  color: #738078;
+  font-size: 10px;
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.home-sport-summary > .home-sport-error {
+  color: #9c4636;
+}
+
+.home-sport-summary > a {
+  color: #52754f;
+  font-size: 10px;
+  font-weight: 650;
+  grid-column: 1 / -1;
+  justify-self: start;
+  text-decoration: none;
+}
+
+.home-sport-summary > a span {
+  margin-left: 4px;
+}
+
 @media (max-width: 560px) {
   .welcome-heading {
     margin-bottom: 20px;
@@ -317,5 +392,10 @@
 
   .hydration-card {
     grid-column: 1 / -1;
+  }
+
+  .home-sport-summary {
+    gap: 9px;
+    padding: 13px;
   }
 }

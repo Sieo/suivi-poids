@@ -27,3 +27,29 @@
     box-shadow: none;
   }
 }
+
+@media (min-width: 851px) {
+  .app-shell {
+    align-items: stretch;
+    display: grid;
+    gap: 16px;
+    grid-template-columns: 236px minmax(0, 1fr);
+    margin: 24px;
+  }
+
+  .app-shell > app-sidebar {
+    align-self: stretch;
+    display: block;
+    min-width: 0;
+  }
+
+  .main-content {
+    align-self: stretch;
+    justify-self: start;
+    margin: 0;
+    min-height: calc(100vh - 48px);
+    min-width: 0;
+    padding-bottom: 48px;
+    width: 100%;
+  }
+}

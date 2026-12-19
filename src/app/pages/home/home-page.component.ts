@@ -1,8 +1,9 @@
 import { DatePipe, DecimalPipe, UpperCasePipe } from '@angular/common';
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, OnInit } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { MealPeriod, MealPlan, Recipe } from '../../core/models';
 import { AuthService } from '../../core/services/auth.service';
+import { SportDataService } from '../../core/services/sport-data.service';
 import { WorkbookDataService } from '../../core/services/workbook-data.service';
 
 const todayIsoDate = (): string => {
@@ -23,12 +24,23 @@ const isoWeekNumber = (date: Date): number => {
   styleUrl: './home-page.component.scss',
   templateUrl: './home-page.component.html',
 })
-export class HomePageComponent {
+export class HomePageComponent implements OnInit {
   protected readonly workbook = inject(WorkbookDataService);
+  protected readonly sport = inject(SportDataService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   protected readonly today = new Date();
   protected readonly weekNumber = isoWeekNumber(this.today);
+  protected readonly weekSessionCountLabel = computed(() => {
+    const count = this.sport.weekSessions().length;
+    return `${count} ${count === 1 ? 'séance' : 'séances'}`;
+  });
+  protected readonly weekDurationLabel = computed(() => {
+    const minutes = Math.round(this.sport.weekDurationSeconds() / 60);
+    const hours = Math.floor(minutes / 60);
+    const remainingMinutes = minutes % 60;
+    return hours ? `${hours} h ${remainingMinutes} min` : `${minutes} min`;
+  });
   protected readonly displayName = computed(() => {
     const user = this.auth.user();
     const fullName = user?.user_metadata?.['full_name'];
@@ -92,6 +104,10 @@ export class HomePageComponent {
     { key: 'lunch', label: 'Déjeuner', time: '12:30' },
     { key: 'dinner', label: 'Dîner', time: '19:30' },
   ] as const;
+  ngOnInit(): void {
+    void this.sport.loadOverview();
+  }
+
   protected recipeForMeal(plan: MealPlan, period: MealPeriod): Recipe | null {
     const recipeId = plan[period].recipeId;
     return this.workbook.data().recipes.find((recipe) => recipe.id === recipeId) ?? null;

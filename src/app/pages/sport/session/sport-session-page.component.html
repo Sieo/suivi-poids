@@ -1,0 +1,909 @@
+<div class="page-content sport-page session-page">
+  <header class="page-heading">
+    <a class="back-link" routerLink="/sport">← Espace sport</a>
+    <p class="eyebrow">VOTRE ENTRAÎNEMENT</p>
+    <h1>
+      @if (setupMode) {
+        Nouvelle séance
+      } @else if (sessions.session(); as current) {
+        @if (current.status === 'completed') {
+          {{ editMode ? 'Corriger la séance' : 'Séance terminée' }}
+        } @else {
+          Votre séance
+        }
+      } @else {
+        Séance sportive
+      }
+    </h1>
+    <p>
+      @if (setupMode) {
+        Choisissez un programme ou commencez une activité libre.
+      } @else if (sessions.session(); as current) {
+        {{ activityLabel(current.activityType) }} ·
+        {{ sessionDate(current.sessionDate) | date: 'EEEE d MMMM y' }}
+      } @else {
+        Retrouvez votre suivi sportif.
+      }
+    </p>
+  </header>
+
+  @if (sessions.error()) {
+    <p class="session-error" role="alert">{{ sessions.error() }}</p>
+  }
+  @if (formError()) {
+    <p class="session-error" role="alert">{{ formError() }}</p>
+  }
+
+  @if (sessions.loading()) {
+    <p class="sport-loading" role="status">Chargement de la séance…</p>
+  } @else if (setupMode) {
+    @if (setupCheckFailed()) {
+      <section class="resume-panel">
+        <p class="section-kicker">VÉRIFICATION NÉCESSAIRE</p>
+        <h2>Impossible de vérifier vos séances en cours</h2>
+        <p>Pour éviter de créer un doublon, réessayez avant de démarrer une nouvelle séance.</p>
+        <button class="primary-button" type="button" (click)="retrySetup()">Réessayer</button>
+      </section>
+    } @else if (existingActiveSession(); as active) {
+      <section class="resume-panel">
+        <p class="section-kicker">
+          {{ active.status === 'completed' ? 'SYNCHRONISATION EN ATTENTE' : 'SÉANCE À REPRENDRE' }}
+        </p>
+        <h2>{{ active.programNameSnapshot || activityLabel(active.activityType) }}</h2>
+        <p>
+          {{ active.status === 'completed' ? 'Terminée le' : 'Commencée le' }}
+          {{ sessionDate(active.sessionDate) | date: 'd MMMM y' }} ·
+          {{ active.exercises.length }} exercice(s)
+        </p>
+        <a class="primary-button" [routerLink]="['/sport/session', active.id]">
+          {{ active.status === 'completed' ? 'Voir le résumé' : 'Reprendre la séance' }}
+        </a>
+        @if (sessions.syncState() === 'offline' || sessions.syncState() === 'error') {
+          <button class="secondary-button" type="button" (click)="retrySync()">
+            Réessayer la synchronisation
+          </button>
+        }
+      </section>
+    } @else {
+      <section class="start-panel" aria-labelledby="start-session-title">
+        <p class="section-kicker">COMMENCER</p>
+        <h2 id="start-session-title">Comment souhaitez-vous bouger ?</h2>
+
+        <label class="activity-choice">
+          <span>Type d’activité</span>
+          <select
+            name="activityType"
+            [ngModel]="selectedActivity()"
+            (ngModelChange)="selectActivity($event)"
+          >
+            @for (activity of activityOptions; track activity.value) {
+              <option [value]="activity.value">{{ activity.label }}</option>
+            }
+          </select>
+        </label>
+
+        @if (selectedActivity() === 'strength') {
+          <div class="start-options">
+            <label>
+              <span>Programme (facultatif)</span>
+              <select
+                name="program"
+                [ngModel]="selectedProgramId()"
+                (ngModelChange)="selectedProgramId.set($event)"
+              >
+                <option value="">Choisir un programme</option>
+                @for (program of programOptions(); track program.id) {
+                  <option [value]="program.id">{{ program.name }}</option>
+                }
+              </select>
+            </label>
+            <button
+              class="primary-button"
+              type="button"
+              [disabled]="!selectedProgramId()"
+              (click)="startFromProgram()"
+            >
+              Démarrer avec ce programme
+            </button>
+            <button class="secondary-button" type="button" (click)="startFreeSession()">
+              Séance libre
+            </button>
+          </div>
+          @if (programOptions().length === 0) {
+            <p class="form-hint">
+              Aucun programme actif. Vous pouvez commencer librement ou en créer un dans
+              <a routerLink="/sport/programmes">vos programmes</a>.
+            </p>
+          }
+        } @else {
+          <button class="primary-button start-activity" type="button" (click)="startFreeSession()">
+            Démarrer {{ activityLabelLowercase(selectedActivity()) }}
+          </button>
+        }
+
+        @if (lastSession(); as previous) {
+          <div class="previous-session">
+            <p>
+              Dernière séance : {{ activityLabel(previous.activityType) }} ·
+              {{ sessionDate(previous.sessionDate) | date: 'd MMMM' }}
+            </p>
+            <button class="text-button" type="button" (click)="repeatLastSession()">
+              Reprendre sa structure
+            </button>
+          </div>
+        }
+      </section>
+    }
+  } @else if (sessions.session(); as session) {
+    @if (session.status === 'completed' && !editMode) {
+      <section class="session-summary" aria-labelledby="session-summary-title">
+        <p class="section-kicker">RÉSUMÉ DE LA SÉANCE</p>
+        <h2 id="session-summary-title">
+          {{ session.programNameSnapshot || activityLabel(session.activityType) }}
+        </h2>
+        <div class="summary-metrics">
+          <article>
+            <strong>{{ exerciseCount(session) }}</strong>
+            <span>exercices réalisés</span>
+          </article>
+          <article>
+            <strong>{{ completedSetCount(session) }}</strong>
+            <span>séries réalisées</span>
+          </article>
+          <article>
+            <strong>{{ (session.durationSeconds ?? 0) / 60 | number: '1.0-0' }} min</strong>
+            <span>durée</span>
+          </article>
+        </div>
+        @if (session.feeling) {
+          <p>Ressenti : {{ session.feeling }}</p>
+        }
+        @if (session.notes) {
+          <p>{{ session.notes }}</p>
+        }
+        @if (session.exercises.length > 0) {
+          <section class="completed-exercise-list" aria-label="Détail des exercices">
+            @for (exercise of session.exercises; track exercise.id) {
+              <article>
+                <h3>{{ exercise.exerciseNameSnapshot }}</h3>
+                @if (exercise.sets.length > 0) {
+                  <ul>
+                    @for (set of exercise.sets; track set.id) {
+                      <li>
+                        Série {{ set.setNumber }} ·
+                        @if (set.weightKg !== null) {
+                          {{ set.weightKg }} kg ·
+                        }
+                        @if (set.repetitions !== null) {
+                          {{ set.repetitions }} reps ·
+                        }
+                        @if (set.durationSeconds !== null) {
+                          {{ set.durationSeconds }} s ·
+                        }
+                        @if (set.distanceMeters !== null) {
+                          {{ set.distanceMeters }} m ·
+                        }
+                        @if (set.isCompleted) {
+                          Validée
+                        } @else {
+                          Non validée
+                        }
+                        @if (set.setType === 'warmup') {
+                          · Échauffement
+                        }
+                      </li>
+                    }
+                  </ul>
+                } @else {
+                  <p>Aucune série enregistrée.</p>
+                }
+              </article>
+            }
+          </section>
+        }
+        <p class="sync-status" role="status">{{ syncLabel() }}</p>
+        @if (sessions.syncState() === 'offline' || sessions.syncState() === 'error') {
+          <button class="secondary-button" type="button" (click)="retrySync()">
+            Réessayer la synchronisation
+          </button>
+        }
+        <a class="primary-button" routerLink="/sport">Retour à l’espace Sport</a>
+        <a class="secondary-button" routerLink="/sport/historique">Retour à l’historique</a>
+        <a class="secondary-button" [routerLink]="['/sport/session', session.id, 'edit']">
+          Corriger cette séance
+        </a>
+        <button class="secondary-button" type="button" (click)="duplicateSession(session)">
+          Dupliquer cette séance
+        </button>
+      </section>
+    } @else if (session.status === 'cancelled') {
+      <section class="session-summary">
+        <h2>Séance annulée</h2>
+        <p>Cette séance n’est pas comptée comme réalisée.</p>
+        <a class="primary-button" routerLink="/sport">Retour à l’espace Sport</a>
+      </section>
+    } @else {
+      <section class="session-toolbar" aria-label="État de la séance">
+        @if (editMode) {
+          <label>
+            Date de la séance
+            <input
+              name="sessionDate"
+              type="date"
+              [max]="maxSessionDate"
+              [ngModel]="session.sessionDate"
+              (ngModelChange)="updateSessionDate($event)"
+            />
+          </label>
+          <label>
+            Durée (minutes)
+            <input
+              name="editDurationMinutes"
+              type="number"
+              min="0"
+              step="1"
+              [ngModel]="session.durationSeconds === null ? null : session.durationSeconds / 60"
+              (ngModelChange)="updateDurationMinutes($event)"
+            />
+          </label>
+        } @else {
+          <span class="session-date">{{
+            sessionDate(session.sessionDate) | date: 'd MMMM y'
+          }}</span>
+        }
+        <span class="sync-status" role="status">{{ syncLabel() }}</span>
+        @if (sessions.syncState() === 'offline' || sessions.syncState() === 'error') {
+          <button class="secondary-button" type="button" (click)="retrySync()">Réessayer</button>
+        }
+      </section>
+
+      @if (session.status === 'in_progress' && session.activityType === 'strength') {
+        <section class="rest-timer" aria-label="Minuteur de récupération">
+          <div class="rest-timer-copy">
+            <p class="section-kicker">RÉCUPÉRATION</p>
+            @if (restTimerEndsAt() !== null) {
+              <strong class="rest-timer-countdown" role="timer" aria-live="polite">
+                @if (restTimerRemainingSeconds() === 0) {
+                  Repos terminé
+                } @else {
+                  {{ formatTimer(restTimerRemainingSeconds()) }}
+                }
+              </strong>
+            } @else {
+              <strong>Minuteur prêt</strong>
+            }
+          </div>
+          <label>
+            Durée manuelle (s)
+            <input
+              name="restTimerDuration"
+              type="number"
+              min="15"
+              max="900"
+              step="15"
+              inputmode="numeric"
+              [ngModel]="restTimerDurationSeconds()"
+              (ngModelChange)="updateRestTimerDuration($event)"
+            />
+          </label>
+          <div class="rest-timer-actions">
+            @if (restTimerEndsAt() === null) {
+              <button class="secondary-button" type="button" (click)="startRestTimer()">
+                Démarrer {{ formatTimer(restTimerDurationSeconds()) }}
+              </button>
+            }
+            <button
+              class="text-button"
+              type="button"
+              (click)="adjustRestTimer(-15)"
+              aria-label="Retirer 15 secondes"
+            >
+              −15 s
+            </button>
+            <button
+              class="text-button"
+              type="button"
+              (click)="adjustRestTimer(15)"
+              aria-label="Ajouter 15 secondes"
+            >
+              +15 s
+            </button>
+            @if (restTimerEndsAt() !== null) {
+              <button class="text-button" type="button" (click)="stopRestTimer()">Arrêter</button>
+            }
+          </div>
+        </section>
+      }
+
+      @if (session.activityType === 'strength') {
+        <section class="strength-toolbar">
+          <p class="section-kicker">EXERCICES</p>
+          <div class="add-exercise">
+            <label>
+              <span class="visually-hidden">Ajouter un exercice à la séance</span>
+              <select
+                name="exerciseToAdd"
+                [ngModel]="selectedExerciseId()"
+                (ngModelChange)="setSelectedExercise($event)"
+                [disabled]="visibleExercises().length === 0"
+              >
+                <option value="">Ajouter un exercice</option>
+                @for (exercise of visibleExercises(); track exercise.id) {
+                  <option [value]="exercise.id">{{ exercise.name }}</option>
+                }
+              </select>
+            </label>
+            <button
+              class="secondary-button"
+              type="button"
+              [disabled]="!selectedExerciseId()"
+              (click)="addExercise()"
+            >
+              Ajouter
+            </button>
+          </div>
+        </section>
+
+        @if (session.exercises.length === 0) {
+          <section class="session-empty">
+            <h2>Votre séance est prête</h2>
+            <p>Ajoutez un exercice depuis votre catalogue, puis saisissez vos séries.</p>
+          </section>
+        }
+
+        <section class="session-exercise-list" aria-label="Exercices de la séance">
+          @for (exercise of session.exercises; track exercise.id; let index = $index) {
+            <article class="session-exercise-card">
+              <details [open]="index === 0">
+                <summary>
+                  <span class="exercise-title"
+                    >{{ index + 1 }}. {{ exercise.exerciseNameSnapshot }}</span
+                  >
+                  <span class="exercise-count">{{ exercise.sets.length }} séries</span>
+                </summary>
+                <div class="exercise-body">
+                  @if (exercise.sets.length > 0) {
+                    <p class="last-performance">
+                      Repère prérempli · {{ exercise.sets.length }} série(s) ·
+                      {{ exercise.sets[0].weightKg ?? '—' }} kg ×
+                      {{ exercise.sets[0].repetitions ?? '—' }} reps · à confirmer
+                    </p>
+                  }
+
+                  <section
+                    class="quick-entry"
+                    [attr.aria-label]="'Saisie rapide ' + exercise.exerciseNameSnapshot"
+                  >
+                    <p class="section-kicker">AJOUTER PLUSIEURS SÉRIES IDENTIQUES</p>
+                    <div class="quick-entry-fields">
+                      <label>
+                        <span>Séries</span>
+                        <input
+                          [name]="'quick-count-' + exercise.id"
+                          type="number"
+                          min="1"
+                          max="20"
+                          step="1"
+                          inputmode="numeric"
+                          [ngModel]="quickInput(exercise).count"
+                          (ngModelChange)="updateQuickInput(exercise, 'count', $event)"
+                        />
+                      </label>
+                      @if (exercise.measurementTypeSnapshot === 'weight_reps') {
+                        <label>
+                          <span>Charge (kg)</span>
+                          <input
+                            [name]="'quick-weight-' + exercise.id"
+                            type="number"
+                            min="0"
+                            step="0.1"
+                            inputmode="decimal"
+                            [ngModel]="quickInput(exercise).weightKg"
+                            (ngModelChange)="updateQuickInput(exercise, 'weightKg', $event)"
+                          />
+                        </label>
+                        <label>
+                          <span>Répétitions</span>
+                          <input
+                            [name]="'quick-reps-' + exercise.id"
+                            type="number"
+                            min="0"
+                            step="1"
+                            inputmode="numeric"
+                            [ngModel]="quickInput(exercise).repetitions"
+                            (ngModelChange)="updateQuickInput(exercise, 'repetitions', $event)"
+                          />
+                        </label>
+                      } @else if (
+                        exercise.measurementTypeSnapshot === 'bodyweight_reps' ||
+                        exercise.measurementTypeSnapshot === 'assistance_reps'
+                      ) {
+                        <label>
+                          <span>Répétitions</span>
+                          <input
+                            [name]="'quick-reps-' + exercise.id"
+                            type="number"
+                            min="0"
+                            step="1"
+                            inputmode="numeric"
+                            [ngModel]="quickInput(exercise).repetitions"
+                            (ngModelChange)="updateQuickInput(exercise, 'repetitions', $event)"
+                          />
+                        </label>
+                      }
+                      @if (
+                        exercise.measurementTypeSnapshot === 'duration' ||
+                        exercise.measurementTypeSnapshot === 'distance_duration'
+                      ) {
+                        <label>
+                          <span>Durée (s)</span>
+                          <input
+                            [name]="'quick-duration-' + exercise.id"
+                            type="number"
+                            min="0"
+                            step="1"
+                            inputmode="numeric"
+                            [ngModel]="quickInput(exercise).durationSeconds"
+                            (ngModelChange)="updateQuickInput(exercise, 'durationSeconds', $event)"
+                          />
+                        </label>
+                      }
+                      @if (exercise.measurementTypeSnapshot === 'distance_duration') {
+                        <label>
+                          <span>Distance (m)</span>
+                          <input
+                            [name]="'quick-distance-' + exercise.id"
+                            type="number"
+                            min="0"
+                            step="1"
+                            inputmode="decimal"
+                            [ngModel]="quickInput(exercise).distanceMeters"
+                            (ngModelChange)="updateQuickInput(exercise, 'distanceMeters', $event)"
+                          />
+                        </label>
+                      }
+                      <button
+                        class="secondary-button"
+                        type="button"
+                        (click)="addQuickSets(exercise)"
+                      >
+                        Ajouter les séries
+                      </button>
+                    </div>
+                  </section>
+
+                  @if (exercise.sets.length > 0) {
+                    <div class="set-list">
+                      @for (set of exercise.sets; track set.id; let setIndex = $index) {
+                        <article class="set-card" [class.set-completed]="set.isCompleted">
+                          <div class="set-card-heading">
+                            <strong>Série {{ setIndex + 1 }}</strong>
+                            <label class="complete-toggle">
+                              <input
+                                type="checkbox"
+                                [name]="'completed-' + set.id"
+                                [ngModel]="set.isCompleted"
+                                (ngModelChange)="toggleSetCompleted(exercise, set, $event)"
+                              />
+                              <span>Validée</span>
+                            </label>
+                          </div>
+                          <div class="set-fields">
+                            @if (exercise.measurementTypeSnapshot === 'weight_reps') {
+                              <label>
+                                <span>Charge (kg)</span>
+                                <input
+                                  [name]="'weight-' + set.id"
+                                  type="number"
+                                  min="0"
+                                  step="0.1"
+                                  inputmode="decimal"
+                                  [ngModel]="set.weightKg"
+                                  (ngModelChange)="
+                                    updateSetNumber(exercise.id, set.id, 'weightKg', $event)
+                                  "
+                                />
+                              </label>
+                              <label>
+                                <span>Répétitions</span>
+                                <input
+                                  [name]="'reps-' + set.id"
+                                  type="number"
+                                  min="0"
+                                  step="1"
+                                  inputmode="numeric"
+                                  [ngModel]="set.repetitions"
+                                  (ngModelChange)="
+                                    updateSetNumber(exercise.id, set.id, 'repetitions', $event)
+                                  "
+                                />
+                              </label>
+                            } @else if (
+                              exercise.measurementTypeSnapshot === 'bodyweight_reps' ||
+                              exercise.measurementTypeSnapshot === 'assistance_reps'
+                            ) {
+                              <label>
+                                <span>Répétitions</span>
+                                <input
+                                  [name]="'reps-' + set.id"
+                                  type="number"
+                                  min="0"
+                                  step="1"
+                                  inputmode="numeric"
+                                  [ngModel]="set.repetitions"
+                                  (ngModelChange)="
+                                    updateSetNumber(exercise.id, set.id, 'repetitions', $event)
+                                  "
+                                />
+                              </label>
+                            }
+                            @if (
+                              exercise.measurementTypeSnapshot === 'duration' ||
+                              exercise.measurementTypeSnapshot === 'distance_duration'
+                            ) {
+                              <label>
+                                <span>Durée (s)</span>
+                                <input
+                                  [name]="'duration-' + set.id"
+                                  type="number"
+                                  min="0"
+                                  step="1"
+                                  inputmode="numeric"
+                                  [ngModel]="set.durationSeconds"
+                                  (ngModelChange)="
+                                    updateSetNumber(exercise.id, set.id, 'durationSeconds', $event)
+                                  "
+                                />
+                              </label>
+                            }
+                            @if (exercise.measurementTypeSnapshot === 'distance_duration') {
+                              <label>
+                                <span>Distance (m)</span>
+                                <input
+                                  [name]="'distance-' + set.id"
+                                  type="number"
+                                  min="0"
+                                  step="1"
+                                  inputmode="decimal"
+                                  [ngModel]="set.distanceMeters"
+                                  (ngModelChange)="
+                                    updateSetNumber(exercise.id, set.id, 'distanceMeters', $event)
+                                  "
+                                />
+                              </label>
+                            }
+                            <label class="set-type">
+                              <span>Type</span>
+                              <select
+                                [name]="'type-' + set.id"
+                                [ngModel]="set.setType"
+                                (ngModelChange)="updateSetType(exercise.id, set.id, $event)"
+                              >
+                                <option value="work">Travail</option>
+                                <option value="warmup">Échauffement</option>
+                                <option value="other">Autre</option>
+                              </select>
+                            </label>
+                          </div>
+                          <details class="set-details">
+                            <summary>Détails facultatifs</summary>
+                            <div class="set-fields">
+                              @if (
+                                exercise.measurementTypeSnapshot === 'weight_reps' ||
+                                exercise.measurementTypeSnapshot === 'assistance_reps'
+                              ) {
+                                <label>
+                                  <span>Assistance (kg)</span>
+                                  <input
+                                    [name]="'assistance-' + set.id"
+                                    type="number"
+                                    min="0"
+                                    step="0.1"
+                                    inputmode="decimal"
+                                    [ngModel]="set.assistanceKg"
+                                    (ngModelChange)="
+                                      updateSetNumber(exercise.id, set.id, 'assistanceKg', $event)
+                                    "
+                                  />
+                                </label>
+                              }
+                              <label>
+                                <span>RIR</span>
+                                <input
+                                  [name]="'rir-' + set.id"
+                                  type="number"
+                                  min="0"
+                                  max="10"
+                                  step="1"
+                                  inputmode="numeric"
+                                  [ngModel]="set.rir"
+                                  (ngModelChange)="
+                                    updateSetNumber(exercise.id, set.id, 'rir', $event)
+                                  "
+                                />
+                              </label>
+                              <label>
+                                <span>RPE</span>
+                                <input
+                                  [name]="'rpe-' + set.id"
+                                  type="number"
+                                  min="0"
+                                  max="10"
+                                  step="0.5"
+                                  inputmode="decimal"
+                                  [ngModel]="set.rpe"
+                                  (ngModelChange)="
+                                    updateSetNumber(exercise.id, set.id, 'rpe', $event)
+                                  "
+                                />
+                              </label>
+                              <label class="wide-field">
+                                <span>Note sur la série</span>
+                                <input
+                                  [name]="'set-note-' + set.id"
+                                  type="text"
+                                  [ngModel]="set.notes ?? ''"
+                                  (ngModelChange)="updateSetNotes(exercise.id, set.id, $event)"
+                                />
+                              </label>
+                            </div>
+                          </details>
+                          <div class="set-actions">
+                            <button type="button" (click)="duplicateSet(exercise, set)">
+                              Dupliquer
+                            </button>
+                            <button type="button" (click)="removeSet(exercise, set)">
+                              Supprimer
+                            </button>
+                          </div>
+                        </article>
+                      }
+                    </div>
+                  }
+
+                  <div class="exercise-footer-actions">
+                    <button class="secondary-button" type="button" (click)="addSet(exercise)">
+                      Ajouter une série
+                    </button>
+                    <div class="exercise-order-actions">
+                      <button
+                        type="button"
+                        [attr.aria-label]="
+                          'Déplacer ' + exercise.exerciseNameSnapshot + ' vers le haut'
+                        "
+                        [disabled]="index === 0"
+                        (click)="moveExercise(exercise.id, -1)"
+                      >
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        [attr.aria-label]="
+                          'Déplacer ' + exercise.exerciseNameSnapshot + ' vers le bas'
+                        "
+                        [disabled]="index === session.exercises.length - 1"
+                        (click)="moveExercise(exercise.id, 1)"
+                      >
+                        ↓
+                      </button>
+                      <button
+                        class="remove-button"
+                        type="button"
+                        (click)="removeExercise(exercise)"
+                      >
+                        Retirer
+                      </button>
+                    </div>
+                  </div>
+
+                  <label class="exercise-note">
+                    Note sur l’exercice
+                    <input
+                      [name]="'exercise-note-' + exercise.id"
+                      type="text"
+                      [ngModel]="exercise.notes ?? ''"
+                      (ngModelChange)="updateExerciseText(exercise.id, 'notes', $event)"
+                    />
+                  </label>
+                  <label class="exercise-note">
+                    Gêne ou douleur (facultatif)
+                    <input
+                      [name]="'discomfort-' + exercise.id"
+                      type="text"
+                      [ngModel]="exercise.discomfortNotes ?? ''"
+                      (ngModelChange)="updateExerciseText(exercise.id, 'discomfortNotes', $event)"
+                    />
+                  </label>
+                </div>
+              </details>
+            </article>
+          }
+        </section>
+      } @else {
+        <section class="activity-fields" aria-label="Détails de l’activité">
+          <p class="section-kicker">DÉTAILS FACULTATIFS</p>
+          <div class="activity-grid">
+            @if (activityFieldVisible('durationSeconds')) {
+              <label>
+                Durée (minutes)
+                <input
+                  name="durationMinutes"
+                  type="number"
+                  min="0"
+                  step="1"
+                  inputmode="numeric"
+                  [ngModel]="session.durationSeconds === null ? null : session.durationSeconds / 60"
+                  (ngModelChange)="updateDurationMinutes($event)"
+                />
+              </label>
+            }
+            @if (activityFieldVisible('distanceMeters')) {
+              <label>
+                Distance (km)
+                <input
+                  name="distanceKm"
+                  type="number"
+                  min="0"
+                  step="0.1"
+                  inputmode="decimal"
+                  [ngModel]="session.distanceMeters === null ? null : session.distanceMeters / 1000"
+                  (ngModelChange)="updateDistanceKm($event)"
+                />
+              </label>
+            }
+            @if (activityFieldVisible('elevationGainMeters')) {
+              <label>
+                Dénivelé (m)
+                <input
+                  name="elevationGain"
+                  type="number"
+                  min="0"
+                  step="1"
+                  inputmode="numeric"
+                  [ngModel]="session.elevationGainMeters"
+                  (ngModelChange)="updateSessionNumber('elevationGainMeters', $event)"
+                />
+              </label>
+            }
+            @if (activityFieldVisible('stepsCount')) {
+              <label>
+                Nombre de pas
+                <input
+                  name="stepsCount"
+                  type="number"
+                  min="0"
+                  step="1"
+                  inputmode="numeric"
+                  [ngModel]="session.stepsCount"
+                  (ngModelChange)="updateSessionNumber('stepsCount', $event)"
+                />
+              </label>
+            }
+            @if (activityFieldVisible('difficulty')) {
+              <label>
+                Difficulté (1 à 10)
+                <input
+                  name="difficulty"
+                  type="number"
+                  min="1"
+                  max="10"
+                  step="1"
+                  inputmode="numeric"
+                  [ngModel]="session.difficulty"
+                  (ngModelChange)="updateSessionNumber('difficulty', $event)"
+                />
+              </label>
+            }
+            @if (activityFieldVisible('averageHeartRateBpm')) {
+              <label>
+                Fréquence cardiaque moyenne
+                <input
+                  name="averageHeartRate"
+                  type="number"
+                  min="1"
+                  max="250"
+                  step="1"
+                  inputmode="numeric"
+                  [ngModel]="session.averageHeartRateBpm"
+                  (ngModelChange)="updateSessionNumber('averageHeartRateBpm', $event)"
+                />
+              </label>
+            }
+          </div>
+        </section>
+      }
+
+      <section class="session-notes">
+        <label>
+          Ressenti général (facultatif)
+          <input
+            name="feeling"
+            type="text"
+            placeholder="Ex. bonne énergie"
+            [ngModel]="session.feeling ?? ''"
+            (ngModelChange)="updateSessionText('feeling', $event)"
+          />
+        </label>
+        <label>
+          Commentaire (facultatif)
+          <textarea
+            name="sessionNotes"
+            rows="2"
+            [ngModel]="session.notes ?? ''"
+            (ngModelChange)="updateSessionText('notes', $event)"
+          ></textarea>
+        </label>
+      </section>
+
+      <div class="session-bottom-actions">
+        @if (editMode) {
+          <a class="cancel-button" [routerLink]="['/sport/session', session.id]">
+            Abandonner les corrections
+          </a>
+          <button
+            class="primary-button finish-button"
+            type="button"
+            (click)="saveHistoricalEdits(session)"
+          >
+            Enregistrer les corrections
+          </button>
+        } @else {
+          <button class="cancel-button" type="button" (click)="cancelSession()">
+            Annuler la séance
+          </button>
+          <button class="primary-button finish-button" type="button" (click)="openFinishPanel()">
+            Terminer la séance
+          </button>
+        }
+      </div>
+    }
+  } @else if (!sessions.error()) {
+    <section class="session-summary">
+      <h2>Séance introuvable</h2>
+      <a class="primary-button" routerLink="/sport">Retour à l’espace Sport</a>
+    </section>
+  }
+
+  @if (finishPanelOpen()) {
+    <div class="finish-backdrop">
+      <section class="finish-panel" role="dialog" aria-modal="true" aria-labelledby="finish-title">
+        <p class="section-kicker">FINALISER</p>
+        <h2 id="finish-title">Terminer la séance ?</h2>
+        <label>
+          Durée (minutes)
+          <input
+            name="finishDuration"
+            type="number"
+            min="0"
+            step="1"
+            inputmode="numeric"
+            [ngModel]="finishDurationMinutes()"
+            (ngModelChange)="updateFinishDuration($event)"
+          />
+        </label>
+        <label>
+          Niveau de fatigue (1 à 5, facultatif)
+          <input
+            name="fatigueLevel"
+            type="number"
+            min="1"
+            max="5"
+            step="1"
+            inputmode="numeric"
+            [ngModel]="sessions.session()?.fatigueLevel"
+            (ngModelChange)="updateSessionNumber('fatigueLevel', $event)"
+          />
+        </label>
+        <p>Les séries non validées ne seront pas comptées comme réalisées.</p>
+        <div class="finish-actions">
+          <button class="text-button" type="button" (click)="finishPanelOpen.set(false)">
+            Continuer la séance
+          </button>
+          <button class="primary-button finish-button" type="button" (click)="finishSession()">
+            Confirmer et terminer
+          </button>
+        </div>
+      </section>
+    </div>
+  }
+</div>

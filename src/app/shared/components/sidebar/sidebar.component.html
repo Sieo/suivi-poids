@@ -32,6 +32,10 @@
       <span class="nav-icon" aria-hidden="true">⌁</span>
       Progrès
     </a>
+    <a class="nav-link" routerLink="/sport" routerLinkActive="active">
+      <span class="nav-icon" aria-hidden="true">♧</span>
+      Sport
+    </a>
     <a class="nav-link" routerLink="/profil" routerLinkActive="active">
       <span class="nav-icon" aria-hidden="true">◯</span>
       Profil
@@ -78,19 +82,42 @@
         ><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg></span
       ><small>Progrès</small>
     </a>
-    <a routerLink="/recettes" routerLinkActive="active">
+    <a routerLink="/sport" routerLinkActive="active">
       <span aria-hidden="true"
         ><svg viewBox="0 0 24 24">
-          <path d="M4 4v7M7 4v7M10 4v7M7 11v9M17 4v16M17 4c-3 3-3 8 0 9" /></svg></span
-      ><small>Recettes</small>
+          <path d="M2 9h4l2-3 4 12 3-7h7M18 7l4 2-4 2" /></svg></span
+      ><small>Sport</small>
     </a>
-    <a routerLink="/profil" routerLinkActive="active">
-      <span aria-hidden="true"
-        ><svg viewBox="0 0 24 24">
-          <circle cx="12" cy="8" r="4" />
-          <path d="M4 21a8 8 0 0 1 16 0" /></svg></span
-      ><small>Profil</small>
-    </a>
+    <details class="mobile-more" routerLinkActive="active" #moreMenu>
+      <summary aria-label="Autres pages">
+        <span aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <circle cx="5" cy="12" r="1" />
+            <circle cx="12" cy="12" r="1" />
+            <circle cx="19" cy="12" r="1" />
+          </svg>
+        </span>
+        <small>Plus</small>
+      </summary>
+      <div class="more-menu" aria-label="Autres pages">
+        <a routerLink="/recettes" routerLinkActive="active" (click)="closeMoreMenu(moreMenu)">
+          Recettes
+        </a>
+        <a
+          routerLink="/reperes-portions"
+          routerLinkActive="active"
+          (click)="closeMoreMenu(moreMenu)"
+        >
+          Repères portions
+        </a>
+        <a routerLink="/a-lire" routerLinkActive="active" (click)="closeMoreMenu(moreMenu)">
+          À lire
+        </a>
+        <a routerLink="/profil" routerLinkActive="active" (click)="closeMoreMenu(moreMenu)">
+          Profil
+        </a>
+      </div>
+    </details>
   </nav>
 
   <div class="sidebar-note">

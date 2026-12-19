@@ -88,16 +88,112 @@ facultative « recettes », avec les en-têtes attendus et les dates de la semai
 - **Suivi quotidien** : poids facultatif, faim/satiété, hydratation, activité,
   repas, collations prises, faim émotionnelle, sommeil, commentaire et
   historique des repas suivis.
+- **Sport** : résumé des séances terminées, catalogue d’exercices personnalisable,
+  programmes composés librement et saisie des séances avec reprise, brouillon
+  local et synchronisation différée en cas de perte de connexion. Le suivi inclut
+  les autres activités, un minuteur de récupération et un espace personnalisable.
 - **À lire** : conseils et informations issus de la feuille correspondante.
 - **Recettes** : recettes du classeur, également accessibles depuis les repas
   auxquels elles sont associées dans le planning.
+
+## Module Sport — séances, historique et progression
+
+Le module Sport utilise des tables relationnelles séparées du classeur
+alimentaire : exercices, programmes, séances, exercices de séance et séries.
+Les tables sportives ont leurs propres politiques RLS et clés étrangères
+composites afin qu’un compte ne puisse pas associer les éléments d’un autre.
+Les séances gardent un instantané du nom et du type de mesure des exercices
+pour préserver l’historique.
+
+Le catalogue ajoute automatiquement, une seule fois par compte, les cinq
+exercices donnés en exemple. Les exercices peuvent ensuite être créés, modifiés,
+archivés ou restaurés. Les programmes sont composés manuellement; les exercices
+peuvent être ajoutés, retirés, réordonnés et dotés de repères de séries,
+répétitions, charge, durée, repos et commentaires. Aucun programme ni aucune
+séance fictive n’est créé.
+
+Une séance peut être démarrée depuis un programme, comme séance libre ou comme
+activité. Les performances précédentes sont proposées sans valider les séries.
+La saisie rapide ajoute plusieurs séries à la fois; chaque série doit être
+explicitement validée après mesure. Une séance en cours est conservée sur
+l’appareil et peut être reprise; les changements sont synchronisés avec
+Supabase dès que la connexion est disponible. La page affiche un résumé lors
+de la finalisation et le tableau de bord compte uniquement les séries validées.
+Les activités de marche, randonnée, vélo, course, yoga, escalade, natation et
+autres activités présentent uniquement les champs de suivi qui leur sont
+pertinents. Le tableau de bord détaille les séances de la semaine par activité.
+Pour la musculation, la validation d’une série de travail démarre le minuteur de
+récupération avec le repos du programme quand il existe, ou 90 secondes par
+défaut. Le minuteur repose sur une heure de fin et continue donc correctement
+après une mise en veille; il peut être ajusté ou arrêté manuellement.
+
+Le catalogue affiche des illustrations originales incluses dans l’application;
+une URL d’image personnelle reste prioritaire et une illustration intégrée
+remplace automatiquement une image distante indisponible. Dans l’espace Sport,
+la cible hebdomadaire de séances est facultative et désactivée par défaut.
+L’utilisateur peut masquer et réordonner les raccourcis et les cartes de résumé.
+Ces préférences sont enregistrées par compte dans
+`public.sport_user_preferences`, protégées par RLS.
+
+L’historique présente les séances terminées par date, avec calendrier,
+filtres par période, activité et programme, pagination et détail des séries.
+Une séance peut être corrigée, dupliquée (les séries copiées restent à valider)
+ou supprimée après confirmation. La progression se consulte exercice par
+exercice sur 1, 3, 6 ou 12 mois, ou tout l’historique. Elle exclut les séances
+non terminées, les séries non validées et les échauffements. Le volume est
+calculé uniquement pour les exercices avec charge externe (charge × répétitions);
+le poids du corps n’est pas ajouté, et l’assistance n’est pas interprétée comme
+un indicateur de progrès. La meilleure charge comparable est rapprochée d’une
+performance antérieure avec le même nombre de répétitions.
+
+La migration des tables,
+`supabase/migrations/20261207220135_add_sport_tracking.sql`, a été appliquée au
+projet Supabase associé à l’application. La sauvegarde transactionnelle des
+programmes est définie par
+`supabase/migrations/20261207222042_save_sport_program_atomic.sql`, avec le
+retrait du droit anonyme dans
+`supabase/migrations/20261207222116_revoke_anon_sport_program_save.sql`. Ces
+migrations ont été appliquées au projet Supabase associé. Toute autre instance
+doit appliquer les migrations dans l’ordre avant d’utiliser la gestion des
+programmes.
+Les tests RLS et de sauvegarde atomique sont dans
+`supabase/tests/sport_rls.test.sql` et nécessitent un environnement Supabase
+local avec pgTAP; ils ne sont pas exécutés par la suite Vitest de l’application.
+La migration des fonctions de sauvegarde et de récupération des séances est
+`supabase/migrations/20261209211500_save_sport_sessions.sql`; elle est appliquée
+au projet Supabase associé et doit être appliquée après les migrations des
+tables sportives sur toute autre instance avant d’utiliser la synchronisation
+des séances.
+La migration additive
+`supabase/migrations/20261219102336_sport_user_preferences.sql` crée les
+préférences sportives avec leurs contrôles et politiques RLS. Elle a été
+appliquée au projet Supabase associé; toute autre instance doit l’appliquer avant
+que les objectifs hebdomadaires et la personnalisation puissent être synchronisés.
+Depuis l’historique sportif, l’export Excel reprend la période, l’activité et
+le programme sélectionnés; la période « Semaine du planning » correspond aux
+dates de la semaine actuellement ouverte dans le classeur. Il conserve les
+onglets alimentaires existants et ajoute, lorsque des séances correspondent
+aux filtres, les onglets facultatifs `Séances sportives` (une ligne par séance
+terminée) et `Performances sportives` (une ligne par série validée). Les séries
+d’échauffement validées restent identifiables dans l’export; les séries non
+validées en sont exclues. Les imports continuent d’exiger les feuilles
+alimentaires historiques et ignorent les nouveaux onglets sportifs, ce qui
+préserve la rétrocompatibilité avec les anciens classeurs.
+
+`Séances sportives` contient l’ID stable, la date, l’activité, le programme,
+la durée en minutes, la distance en kilomètres, le ressenti et le commentaire.
+`Performances sportives` relie chaque série à son ID de séance et à l’ID de
+l’exercice réalisé; elle comprend le type de mesure, le numéro et le type de
+série, la charge, les répétitions, la durée, l’assistance, RIR, RPE et les
+commentaires. Les nombres sont exportés comme valeurs numériques Excel.
 
 ## Modèle métier et sources de vérité
 
 Les modèles métier sont indépendants de l’interface et du stockage. Chaque table
 prévue possède son fichier `[nom].model.ts` dans `src/app/core/models/` :
 `profile`, `week`, `recipe`, `recipe-ingredient`, `ingredient`, `meal-plan`,
-`meal-log`, `shopping-item`, `weight-entry`, `activity-log` et `daily-log`.
+`meal-log`, `shopping-item`, `weight-entry`, `activity-log`, `daily-log`,
+`sport-exercise`, `sport-program`, `sport-session` et `sport-preferences`.
 Les structures complémentaires des feuilles sont décrites par leurs propres
 modèles.
 

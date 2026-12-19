@@ -1,0 +1,257 @@
+<div class="page-content sport-page">
+  <header class="page-heading">
+    <p class="eyebrow">BOUGER À VOTRE RYTHME</p>
+    <h1>Votre espace sport</h1>
+    <p>Un suivi de vos séances et de votre progression, au-delà du poids.</p>
+  </header>
+
+  @if (sport.error()) {
+    <p class="sport-error" role="alert">{{ sport.error() }}</p>
+  }
+  @if (sessions.error()) {
+    <p class="sport-error" role="alert">{{ sessions.error() }}</p>
+  }
+  @if (preferences.error()) {
+    <p class="sport-error" role="alert">{{ preferences.error() }}</p>
+  }
+
+  <button
+    class="customization-toggle"
+    type="button"
+    [attr.aria-expanded]="customizationOpen()"
+    (click)="customizationOpen.update((open) => !open)"
+  >
+    {{ customizationOpen() ? 'Fermer la personnalisation' : 'Personnaliser mon espace' }}
+  </button>
+
+  @if (customizationOpen()) {
+    <section class="sport-customization" aria-labelledby="sport-customization-title">
+      <div>
+        <p class="section-kicker">VOS PRÉFÉRENCES</p>
+        <h2 id="sport-customization-title">Personnaliser l’espace Sport</h2>
+        <p>Masquez ou réordonnez les raccourcis et les résumés. Ces choix suivent votre compte.</p>
+      </div>
+      <label class="weekly-goal-field">
+        Objectif de séances par semaine
+        <input
+          name="weeklySessionGoal"
+          type="number"
+          min="0"
+          max="14"
+          step="1"
+          inputmode="numeric"
+          [value]="preferenceDraft().weeklySessionGoal"
+          (input)="updateWeeklySessionGoal($event)"
+        />
+        <small>Facultatif : 0 désactive l’objectif.</small>
+      </label>
+      @if (preferenceFormError()) {
+        <p class="sport-error" role="alert">{{ preferenceFormError() }}</p>
+      }
+      <ol class="dashboard-customization-list">
+        @for (item of preferenceDraft().dashboardOrder; track item; let index = $index) {
+          <li>
+            <label>
+              <input
+                type="checkbox"
+                [checked]="dashboardItemVisible(item)"
+                (change)="setDashboardItemVisibility(item, $event)"
+              />
+              <span>{{ dashboardItemLabel(item) }}</span>
+            </label>
+            <div class="dashboard-order-actions">
+              <button
+                class="text-button"
+                type="button"
+                [disabled]="index === 0"
+                [attr.aria-label]="'Déplacer ' + dashboardItemLabel(item) + ' vers le haut'"
+                (click)="moveDashboardItem(item, -1)"
+              >
+                ↑
+              </button>
+              <button
+                class="text-button"
+                type="button"
+                [disabled]="index === preferenceDraft().dashboardOrder.length - 1"
+                [attr.aria-label]="'Déplacer ' + dashboardItemLabel(item) + ' vers le bas'"
+                (click)="moveDashboardItem(item, 1)"
+              >
+                ↓
+              </button>
+            </div>
+          </li>
+        }
+      </ol>
+      @if (preferenceNotice()) {
+        <p class="preference-notice" role="status">{{ preferenceNotice() }}</p>
+      }
+      <button
+        class="primary-button"
+        type="button"
+        [disabled]="preferences.saving()"
+        (click)="savePreferences()"
+      >
+        {{ preferences.saving() ? 'Enregistrement…' : 'Enregistrer mes préférences' }}
+      </button>
+    </section>
+  }
+
+  @if (visibleDashboardItems().length === 0) {
+    <section class="sport-empty">
+      <h2>Votre espace est masqué</h2>
+      <p>
+        Réactivez au moins un élément dans la personnalisation pour afficher votre tableau de bord.
+      </p>
+    </section>
+  } @else {
+    <div class="sport-dashboard">
+      @for (item of visibleDashboardItems(); track item) {
+        @switch (item) {
+          @case ('new-session') {
+            <section class="sport-session-actions" aria-label="Actions de séance">
+              @if (sessions.session(); as activeSession) {
+                @if (activeSession.status === 'draft' || activeSession.status === 'in_progress') {
+                  <a
+                    class="session-action primary-session-action"
+                    [routerLink]="['/sport/session', activeSession.id]"
+                  >
+                    <span>À reprendre</span>
+                    <strong>
+                      {{
+                        activeSession.programNameSnapshot ||
+                          activityLabel(activeSession.activityType)
+                      }}
+                    </strong>
+                    <span aria-hidden="true">→</span>
+                  </a>
+                } @else if (
+                  sessions.syncState() === 'offline' ||
+                  sessions.syncState() === 'error' ||
+                  sessions.syncState() === 'local'
+                ) {
+                  <a
+                    class="session-action primary-session-action"
+                    [routerLink]="['/sport/session', activeSession.id]"
+                  >
+                    <span>Synchronisation à reprendre</span>
+                    <strong>
+                      {{
+                        activeSession.programNameSnapshot ||
+                          activityLabel(activeSession.activityType)
+                      }}
+                    </strong>
+                    <span aria-hidden="true">→</span>
+                  </a>
+                } @else {
+                  <a class="session-action primary-session-action" routerLink="/sport/session/new">
+                    <span>À votre rythme</span>
+                    <strong>Nouvelle séance</strong>
+                    <span aria-hidden="true">＋</span>
+                  </a>
+                }
+              } @else {
+                <a class="session-action primary-session-action" routerLink="/sport/session/new">
+                  <span>À votre rythme</span>
+                  <strong>Nouvelle séance</strong>
+                  <span aria-hidden="true">＋</span>
+                </a>
+              }
+            </section>
+          }
+          @case ('weekly-count') {
+            <article class="sport-summary-card">
+              <span class="summary-icon" aria-hidden="true">↗</span>
+              <div>
+                <small>Cette semaine</small>
+                <strong>{{ weekSessionCountLabel() }}</strong>
+              </div>
+            </article>
+          }
+          @case ('weekly-duration') {
+            <article class="sport-summary-card">
+              <span class="summary-icon" aria-hidden="true">◷</span>
+              <div>
+                <small>Temps d’activité</small>
+                <strong>{{ weekDurationLabel() }}</strong>
+              </div>
+            </article>
+          }
+          @case ('activity-breakdown') {
+            @if (activitySummaries().length > 0) {
+              <section class="sport-activity-stats" aria-label="Résumé par activité de la semaine">
+                <h2>Par activité cette semaine</h2>
+                <ul>
+                  @for (summary of activitySummaries(); track summary.activityType) {
+                    <li>
+                      <span>{{ activityLabel(summary.activityType) }}</span>
+                      <strong>
+                        {{ summary.count }} séance(s) ·
+                        {{ activityDurationLabel(summary.durationSeconds) }}
+                      </strong>
+                    </li>
+                  }
+                </ul>
+              </section>
+            }
+          }
+          @case ('history') {
+            <a class="sport-management-link" routerLink="/sport/historique">
+              <span>Vos séances</span>
+              <strong>Consulter l’historique</strong>
+              <span aria-hidden="true">→</span>
+            </a>
+          }
+          @case ('progress') {
+            <a class="sport-management-link" routerLink="/sport/progression">
+              <span>Vos repères</span>
+              <strong>Consulter la progression</strong>
+              <span aria-hidden="true">→</span>
+            </a>
+          }
+          @case ('programs') {
+            <a class="sport-management-link" routerLink="/sport/programmes">
+              <span>Entraînement</span>
+              <strong>Gérer les programmes</strong>
+              <span aria-hidden="true">→</span>
+            </a>
+          }
+          @case ('exercises') {
+            <a class="sport-management-link" routerLink="/sport/exercices">
+              <span>Référentiel</span>
+              <strong>Gérer les exercices</strong>
+              <span aria-hidden="true">→</span>
+            </a>
+          }
+          @case ('latest-session') {
+            @if (sport.loading()) {
+              <p class="sport-loading" role="status">Chargement du suivi sportif…</p>
+            } @else if (sport.latestSession(); as session) {
+              <section class="latest-session" aria-labelledby="latest-session-title">
+                <p class="section-kicker">DERNIÈRE SÉANCE TERMINÉE</p>
+                <h2 id="latest-session-title">{{ activityLabel(session.activity_type) }}</h2>
+                <p>
+                  {{ sessionDate(session.session_date) | date: 'EEEE d MMMM y' }}
+                  @if (session.program_name_snapshot) {
+                    · {{ session.program_name_snapshot }}
+                  }
+                </p>
+                @if (session.feeling) {
+                  <span>{{ session.feeling }}</span>
+                }
+              </section>
+            } @else if (!sport.error()) {
+              <section class="sport-empty">
+                <span aria-hidden="true">✦</span>
+                <h2>Votre progression, à votre rythme</h2>
+                <p>
+                  Vos séances terminées apparaîtront ici. Aucun exemple n’a été ajouté à votre
+                  historique.
+                </p>
+              </section>
+            }
+          }
+        }
+      }
+    </div>
+  }
+</div>
