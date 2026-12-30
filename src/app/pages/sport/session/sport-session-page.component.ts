@@ -115,7 +115,7 @@ export class SportSessionPageComponent implements OnInit, OnDestroy {
   protected readonly exercises = inject(SportExerciseDataService);
   protected readonly programs = inject(SportProgramDataService);
   protected readonly activityOptions = activityOptions;
-  protected readonly setupMode = this.route.snapshot.paramMap.get('id') === 'new';
+  protected readonly setupMode = this.route.snapshot.routeConfig?.path === 'sport/session/new';
   protected readonly editMode = this.route.snapshot.url.some((segment) => segment.path === 'edit');
   protected readonly maxSessionDate = localDateString(new Date());
   protected readonly selectedActivity = signal<SportActivityType>('strength');

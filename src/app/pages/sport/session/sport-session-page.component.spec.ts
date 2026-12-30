@@ -123,7 +123,15 @@ describe('SportSessionPageComponent', () => {
           provide: ActivatedRoute,
           useValue: {
             snapshot: {
-              paramMap: { get: () => routeId },
+              paramMap: { get: () => (routeId === 'new' ? null : routeId) },
+              routeConfig: {
+                path:
+                  routeId === 'new'
+                    ? 'sport/session/new'
+                    : editMode
+                      ? 'sport/session/:id/edit'
+                      : 'sport/session/:id',
+              },
               url: editMode ? [{ path: 'edit' }] : [],
             },
           },
@@ -215,6 +223,9 @@ describe('SportSessionPageComponent', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('h1')?.textContent).toContain('Nouvelle séance');
+    expect(fixture.nativeElement.querySelector('.start-panel')).not.toBeNull();
 
     const programSelect = fixture.nativeElement.querySelector(
       'select[name="program"]',
