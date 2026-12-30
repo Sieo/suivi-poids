@@ -1,13 +1,44 @@
-@if (!auth.initialized()) {
-  <main class="session-loading" role="status">Connexion à votre espace…</main>
-} @else if (auth.user()) {
-  <div class="app-shell">
-    <app-sidebar [attr.inert]="workbook.signingOut() ? '' : null" />
-    <main class="main-content" [attr.inert]="workbook.signingOut() ? '' : null">
-      <app-workbook-toolbar />
-      <router-outlet />
-    </main>
+<div class="app-content" [attr.inert]="updates.updateAvailable() ? '' : null">
+  @if (!auth.initialized()) {
+    <main class="session-loading" role="status">Connexion à votre espace…</main>
+  } @else if (auth.user()) {
+    <div class="app-shell">
+      <app-sidebar [attr.inert]="workbook.signingOut() ? '' : null" />
+      <main class="main-content" [attr.inert]="workbook.signingOut() ? '' : null">
+        <app-workbook-toolbar />
+        <router-outlet />
+      </main>
+    </div>
+  } @else {
+    <router-outlet />
+  }
+</div>
+
+@if (updates.updateAvailable()) {
+  <div class="update-backdrop">
+    <section
+      class="update-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="update-title"
+      aria-describedby="update-description"
+    >
+      <p class="eyebrow">MISE À JOUR DISPONIBLE</p>
+      <h1 id="update-title">Une nouvelle version est prête</h1>
+      <p id="update-description">
+        Mettez Tempo à jour pour continuer avec la dernière version de l’application.
+      </p>
+      @if (updates.error()) {
+        <p class="update-error" role="alert">{{ updates.error() }}</p>
+      }
+      <button
+        class="update-button"
+        type="button"
+        [disabled]="updates.updating()"
+        (click)="updates.applyUpdate()"
+      >
+        {{ updates.updating() ? 'Mise à jour…' : 'Mettre à jour' }}
+      </button>
+    </section>
   </div>
-} @else {
-  <router-outlet />
 }

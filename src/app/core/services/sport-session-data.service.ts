@@ -885,11 +885,21 @@ export class SportSessionDataService {
     program: SportProgram | null,
     catalog: SportExercise[],
     previousSession: SportSession | null = null,
+    sessionDate = localDate(new Date()),
   ): Promise<SportSession | null> {
     this.error.set(null);
     try {
       const userId = this.requireUserId();
       const now = new Date();
+      const parsedSessionDate = new Date(`${sessionDate}T12:00:00`);
+      if (
+        !/^\d{4}-\d{2}-\d{2}$/.test(sessionDate) ||
+        Number.isNaN(parsedSessionDate.getTime()) ||
+        localDate(parsedSessionDate) !== sessionDate ||
+        sessionDate > localDate(now)
+      ) {
+        throw new Error('Choisissez une date de séance valide, qui n’est pas dans le futur.');
+      }
       const sessionId = createId();
       let exercises: SportSessionExercise[] = [];
 
@@ -918,7 +928,7 @@ export class SportSessionDataService {
       } else if (program) {
         const exerciseById = new Map(catalog.map((exercise) => [exercise.id, exercise]));
         const exerciseIds = program.exercises.map((item) => item.exerciseId);
-        const previousPerformance = await this.loadPreviousPerformance(exerciseIds);
+        const previousPerformance = await this.loadPreviousPerformance(exerciseIds, sessionDate);
 
         exercises = program.exercises.map((item, position) => {
           const exercise = exerciseById.get(item.exerciseId);
@@ -963,7 +973,7 @@ export class SportSessionDataService {
         programNameSnapshot: program?.name ?? previousSession?.programNameSnapshot ?? null,
         activityType,
         status: 'in_progress',
-        sessionDate: localDate(now),
+        sessionDate,
         startedAt: now.toISOString(),
         endedAt: null,
         durationSeconds: previousSession?.durationSeconds ?? null,
@@ -1111,6 +1121,7 @@ export class SportSessionDataService {
 
   private async loadPreviousPerformance(
     exerciseIds: string[],
+    beforeDate: string,
   ): Promise<Map<string, PreviousPerformance[]>> {
     if (exerciseIds.length === 0 || !this.isOnline()) {
       return new Map();
@@ -1118,7 +1129,7 @@ export class SportSessionDataService {
     const client = await this.client;
     const { data, error } = await client.rpc('get_sport_previous_performance', {
       p_exercise_ids: [...new Set(exerciseIds)],
-      p_before_date: localDate(new Date()),
+      p_before_date: beforeDate,
     });
     if (error) {
       throw new Error(error.message);

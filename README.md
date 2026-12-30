@@ -113,7 +113,12 @@ répétitions, charge, durée, repos et commentaires. Aucun programme ni aucune
 séance fictive n’est créé.
 
 Une séance peut être démarrée depuis un programme, comme séance libre ou comme
-activité. Les performances précédentes sont proposées sans valider les séries.
+activité; sa date peut être choisie (aujourd’hui par défaut). Le programme crée
+une séance liée à ce programme, puis les exercices et séries réellement
+effectués sont à saisir et valider avant de terminer. Pour une séance datée dans
+le passé, la durée reste vide si elle n’est pas saisie, plutôt que d’être déduite
+du temps de saisie. Les performances précédentes sont proposées sans valider les
+séries.
 La saisie rapide ajoute plusieurs séries à la fois; chaque série doit être
 explicitement validée après mesure. Une séance en cours est conservée sur
 l’appareil et peut être reprise; les changements sont synchronisés avec
@@ -179,6 +184,10 @@ d’échauffement validées restent identifiables dans l’export; les séries n
 validées en sont exclues. Les imports continuent d’exiger les feuilles
 alimentaires historiques et ignorent les nouveaux onglets sportifs, ce qui
 préserve la rétrocompatibilité avec les anciens classeurs.
+Une séance terminée depuis un programme est visible dans l’historique sportif.
+Depuis cette page, **Télécharger Excel** ajoute les séances correspondant aux
+filtres dans les onglets sportifs du classeur généré; l’application ne modifie
+pas automatiquement un fichier déjà téléchargé.
 
 `Séances sportives` contient l’ID stable, la date, l’activité, le programme,
 la durée en minutes, la distance en kilomètres, le ressenti et le commentaire.
@@ -244,7 +253,10 @@ dans la liste des redirections si les inscriptions locales sont utilisées.
 Le service worker met en cache les ressources statiques de l’application, mais
 aucune réponse Supabase ni donnée personnelle. L’application exige une
 connexion pour consulter les données et nécessite une connexion réseau pour
-les synchroniser.
+les synchroniser. La PWA vérifie les mises à jour au démarrage, au retour au
+premier plan et périodiquement. Lorsqu’une nouvelle version est prête, elle
+affiche une fenêtre **Mettre à jour**; l’action active la version téléchargée et
+recharge l’application.
 
 Sur téléphone, ouvrir l’URL publiée dans Safari (iOS) ou Chrome (Android), puis
 choisir **Partager → Sur l’écran d’accueil** ou **Installer l’application**.

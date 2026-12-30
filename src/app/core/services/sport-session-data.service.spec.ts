@@ -125,10 +125,11 @@ describe('SportSessionDataService', () => {
           }
         : { data: 'session-id', error: null },
     );
-    const session = await service.startSession('strength', program, [exercise]);
+    const session = await service.startSession('strength', program, [exercise], null, '2026-12-10');
     await service.retrySync();
 
     expect(session?.programNameSnapshot).toBe('Bas du corps');
+    expect(session?.sessionDate).toBe('2026-12-10');
     expect(session?.exercises[0].exerciseNameSnapshot).toBe('Hip thrust');
     expect(session?.exercises[0].sets.map((set) => [set.weightKg, set.repetitions])).toEqual([
       [25, 9],
@@ -138,6 +139,10 @@ describe('SportSessionDataService', () => {
     expect(rpc).toHaveBeenCalledWith(
       'save_sport_session',
       expect.objectContaining({ p_session_id: session?.id }),
+    );
+    expect(rpc).toHaveBeenCalledWith(
+      'get_sport_previous_performance',
+      expect.objectContaining({ p_before_date: '2026-12-10' }),
     );
   });
 

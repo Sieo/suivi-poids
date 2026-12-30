@@ -54,22 +54,20 @@ describe('DailyTrackingPageComponent', () => {
         ?.getAttribute('data-date'),
     ).toBe(selectedLog.loggedOn);
     expect(compiled.querySelectorAll('app-daily-log-card')).toHaveLength(1);
-    expect(
-      (compiled.querySelector('.metric-field input') as HTMLInputElement).value,
-    ).toBe('82.4');
+    expect((compiled.querySelector('.metric-field input') as HTMLInputElement).value).toBe('82.4');
   });
 
   it('creates a log for an untracked date only after the user starts tracking', async () => {
     const fixture = TestBed.createComponent(DailyTrackingPageComponent);
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
-    const nextMonth = new Date();
-    nextMonth.setMonth(nextMonth.getMonth() + 1, 1);
-    const firstOfNextMonth = toIsoDate(nextMonth);
+    const untrackedNextMonthDate = new Date();
+    untrackedNextMonthDate.setMonth(untrackedNextMonthDate.getMonth() + 1, 15);
+    const untrackedDate = toIsoDate(untrackedNextMonthDate);
 
     (compiled.querySelector('[aria-label="Mois suivant"]') as HTMLButtonElement).click();
     fixture.detectChanges();
-    (compiled.querySelector(`[data-date="${firstOfNextMonth}"]`) as HTMLButtonElement).click();
+    (compiled.querySelector(`[data-date="${untrackedDate}"]`) as HTMLButtonElement).click();
     fixture.detectChanges();
 
     expect(compiled.querySelector('.daily-empty')).not.toBeNull();
@@ -80,9 +78,9 @@ describe('DailyTrackingPageComponent', () => {
     await fixture.whenStable();
 
     expect(
-      (
-        savedData as { dailyLogs: Array<{ loggedOn: string }> }
-      ).dailyLogs.some((log) => log.loggedOn === firstOfNextMonth),
+      (savedData as { dailyLogs: Array<{ loggedOn: string }> }).dailyLogs.some(
+        (log) => log.loggedOn === untrackedDate,
+      ),
     ).toBe(true);
     expect(compiled.querySelectorAll('app-daily-log-card')).toHaveLength(1);
   });

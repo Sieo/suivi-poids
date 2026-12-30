@@ -112,9 +112,11 @@ describe('MealPlanningPageComponent', () => {
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
     const nextMonth = new Date();
-    nextMonth.setMonth(nextMonth.getMonth() + 1, 1);
+    nextMonth.setMonth(nextMonth.getMonth() + 1, 15);
     const untrackedDate = `${nextMonth.getFullYear()}-${String(nextMonth.getMonth() + 1).padStart(2, '0')}-${String(nextMonth.getDate()).padStart(2, '0')}`;
 
+    (compiled.querySelector('[aria-label="Mois suivant"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
     (compiled.querySelector(`[data-date="${untrackedDate}"]`) as HTMLButtonElement).click();
     fixture.detectChanges();
 

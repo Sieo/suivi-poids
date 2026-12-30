@@ -221,15 +221,20 @@ describe('SportSessionPageComponent', () => {
     ) as HTMLSelectElement;
     programSelect.value = program.id;
     programSelect.dispatchEvent(new Event('change', { bubbles: true }));
+    const dateInput = fixture.nativeElement.querySelector(
+      'input[name="newSessionDate"]',
+    ) as HTMLInputElement;
+    dateInput.value = '2026-12-10';
+    dateInput.dispatchEvent(new Event('input', { bubbles: true }));
     fixture.detectChanges();
 
     const startButton = [...fixture.nativeElement.querySelectorAll('button')].find((button) =>
-      button.textContent.includes('Démarrer avec ce programme'),
+      button.textContent.includes('Commencer ma séance avec ce programme'),
     ) as HTMLButtonElement;
     startButton.click();
     await fixture.whenStable();
 
-    expect(startSession).toHaveBeenCalledWith('strength', program, [exercise], null);
+    expect(startSession).toHaveBeenCalledWith('strength', program, [exercise], null, '2026-12-10');
   });
 
   it('shows only metadata fields relevant to the selected activity', async () => {
@@ -386,7 +391,15 @@ describe('SportSessionPageComponent', () => {
     fixture.detectChanges();
 
     expect(sessionState()?.status).toBe('completed');
+    expect(sessionState()?.durationSeconds).toBeNull();
     expect(fixture.nativeElement.querySelector('.summary-metrics')?.textContent).toContain('0');
+    expect(fixture.nativeElement.querySelector('.summary-metrics')?.textContent).toContain('—');
+    expect(fixture.nativeElement.querySelector('.export-hint')?.textContent).toContain(
+      'téléchargez l’Excel',
+    );
+    expect(fixture.nativeElement.querySelector('.export-hint a')?.getAttribute('href')).toContain(
+      '/sport/historique',
+    );
   });
 
   it('allows correcting a completed session without reopening its completion flow', async () => {

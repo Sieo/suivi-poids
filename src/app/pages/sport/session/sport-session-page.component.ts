@@ -120,6 +120,7 @@ export class SportSessionPageComponent implements OnInit, OnDestroy {
   protected readonly maxSessionDate = localDateString(new Date());
   protected readonly selectedActivity = signal<SportActivityType>('strength');
   protected readonly selectedProgramId = signal('');
+  protected readonly selectedSessionDate = signal(localDateString(new Date()));
   protected readonly existingActiveSession = signal<SportSession | null>(null);
   protected readonly lastSession = signal<SportSession | null>(null);
   protected readonly setupCheckFailed = signal(false);
@@ -283,6 +284,18 @@ export class SportSessionPageComponent implements OnInit, OnDestroy {
   protected selectActivity(value: string): void {
     if (isActivityType(value)) {
       this.selectedActivity.set(value);
+    }
+  }
+
+  protected updateSelectedSessionDate(value: string): void {
+    const date = new Date(`${value}T12:00:00`);
+    if (
+      /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+      !Number.isNaN(date.getTime()) &&
+      localDateString(date) === value &&
+      value <= this.maxSessionDate
+    ) {
+      this.selectedSessionDate.set(value);
     }
   }
 
@@ -566,11 +579,16 @@ export class SportSessionPageComponent implements OnInit, OnDestroy {
     if (!session) {
       return;
     }
+    const isHistoricalSession = session.sessionDate < localDateString(new Date());
     const elapsed = session.startedAt
       ? Math.max(0, Math.floor((Date.now() - new Date(session.startedAt).getTime()) / 60_000))
       : 0;
     this.finishDurationMinutes.set(
-      session.durationSeconds === null ? elapsed : Math.round(session.durationSeconds / 60),
+      session.durationSeconds === null
+        ? isHistoricalSession
+          ? null
+          : elapsed
+        : Math.round(session.durationSeconds / 60),
     );
     this.finishPanelOpen.set(true);
   }
@@ -590,7 +608,11 @@ export class SportSessionPageComponent implements OnInit, OnDestroy {
       status: 'completed',
       endedAt: now.toISOString(),
       durationSeconds:
-        enteredMinutes === null ? elapsedSeconds : Math.max(0, Math.round(enteredMinutes * 60)),
+        enteredMinutes === null
+          ? session.sessionDate < localDateString(now)
+            ? null
+            : elapsedSeconds
+          : Math.max(0, Math.round(enteredMinutes * 60)),
     };
     this.sessions.saveDraft(completed);
     await this.sessions.retrySync();
@@ -655,6 +677,7 @@ export class SportSessionPageComponent implements OnInit, OnDestroy {
       program,
       this.exercises.exercises(),
       previousSession,
+      this.selectedSessionDate(),
     );
     if (session) {
       await this.router.navigate(['/sport/session', session.id]);

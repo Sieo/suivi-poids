@@ -82,6 +82,17 @@
           </select>
         </label>
 
+        <label class="activity-choice session-date-choice">
+          <span>Date de la séance</span>
+          <input
+            name="newSessionDate"
+            type="date"
+            [max]="maxSessionDate"
+            [ngModel]="selectedSessionDate()"
+            (ngModelChange)="updateSelectedSessionDate($event)"
+          />
+        </label>
+
         @if (selectedActivity() === 'strength') {
           <div class="start-options">
             <label>
@@ -103,12 +114,17 @@
               [disabled]="!selectedProgramId()"
               (click)="startFromProgram()"
             >
-              Démarrer avec ce programme
+              Commencer ma séance avec ce programme
             </button>
             <button class="secondary-button" type="button" (click)="startFreeSession()">
               Séance libre
             </button>
           </div>
+          <p class="form-hint">
+            Le programme prépare les exercices et les objectifs. Saisissez les séries réellement
+            effectuées, puis terminez la séance : elle apparaîtra dans l’historique et l’export
+            Excel.
+          </p>
           @if (programOptions().length === 0) {
             <p class="form-hint">
               Aucun programme actif. Vous pouvez commencer librement ou en créer un dans
@@ -151,7 +167,13 @@
             <span>séries réalisées</span>
           </article>
           <article>
-            <strong>{{ (session.durationSeconds ?? 0) / 60 | number: '1.0-0' }} min</strong>
+            <strong>
+              @if (session.durationSeconds === null) {
+                —
+              } @else {
+                {{ session.durationSeconds / 60 | number: '1.0-0' }} min
+              }
+            </strong>
             <span>durée</span>
           </article>
         </div>
@@ -202,6 +224,11 @@
           </section>
         }
         <p class="sync-status" role="status">{{ syncLabel() }}</p>
+        <p class="export-hint">
+          Cette séance est dans votre historique. Pour l’ajouter au classeur, ouvrez
+          <a routerLink="/sport/historique">l’historique sportif</a> et téléchargez l’Excel avec les
+          filtres souhaités.
+        </p>
         @if (sessions.syncState() === 'offline' || sessions.syncState() === 'error') {
           <button class="secondary-button" type="button" (click)="retrySync()">
             Réessayer la synchronisation

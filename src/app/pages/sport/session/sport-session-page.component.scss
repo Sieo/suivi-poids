@@ -58,6 +58,22 @@
   margin: 0;
 }
 
+.export-hint {
+  background: #f3f5ef;
+  border-radius: 10px;
+  color: var(--ink-soft);
+  font-size: 10px;
+  line-height: 1.6;
+  margin: 12px 0;
+  padding: 11px 13px;
+}
+
+.export-hint a {
+  color: var(--ink);
+  font-weight: 650;
+  text-underline-offset: 2px;
+}
+
 .start-panel,
 .resume-panel,
 .session-summary,
